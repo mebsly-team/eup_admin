@@ -308,7 +308,10 @@ export default function ProductNewEditForm({ id, headerActions }: Props) {
     title: Yup.string().required(t('required')),
     unit: Yup.string().required(t('required')),
     price_per_piece: Yup.number()
-      .when(['price_cost', 'unit'], ([price_cost, unit], schema) => {
+      .when(['price_cost', 'unit', 'is_variant'], ([price_cost, unit, is_variant], schema) => {
+        // A bundle's price is locked here: the backend derives it from the
+        // parent and raises it to the floor on save, so don't block the save.
+        if (is_variant) return schema;
         const minimum = minimumPricePerPiece(Number(price_cost), unit);
         return minimum > 0
           ? schema.min(
@@ -320,8 +323,9 @@ export default function ProductNewEditForm({ id, headerActions }: Props) {
       .test(
         'is-decimal',
         t('Max. 2 decimale posities'),
-        (value) => {
+        function isTwoDecimals(value) {
           if (value === undefined || value === null) return true;
+          if (this.parent?.is_variant) return true;
           const stringValue = value.toString();
           const decimalPlaces = stringValue.split('.')[1]?.length || 0;
           return decimalPlaces <= 2;
