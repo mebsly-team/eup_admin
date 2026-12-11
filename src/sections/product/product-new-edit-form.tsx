@@ -108,6 +108,11 @@ const BUNDLE_PRICE_FACTORS: Record<string, number> = {
   pallet_full: 0.8,
 };
 
+// Prices are typed in whole cents: the lowest whole-cent price at or above the floor.
+function lowestPriceInCents(priceCost: number, unit?: string) {
+  return Math.ceil(minimumPricePerPiece(priceCost, unit) * 100 - 1e-6) / 100;
+}
+
 function priceMarginForUnit(unit?: string) {
   return Number((PRICE_MARGIN * (BUNDLE_PRICE_FACTORS[unit || ''] ?? 1)).toFixed(4));
 }
@@ -315,7 +320,7 @@ export default function ProductNewEditForm({ id, headerActions }: Props) {
         const minimum = minimumPricePerPiece(Number(price_cost), unit);
         // Prices are typed in whole cents, so name the lowest whole-cent price
         // (cost 1.85 -> floor 3.1635 -> type 3,17).
-        const lowestCents = Math.ceil(minimum * 100 - 1e-6) / 100;
+        const lowestCents = lowestPriceInCents(Number(price_cost), unit);
         return minimum > 0
           ? schema.min(
             minimum,
@@ -2137,9 +2142,11 @@ export default function ProductNewEditForm({ id, headerActions }: Props) {
               label={t('price_per_piece')}
               disabled={Boolean(currentProduct?.is_variant)}
               helperText={
-                getValues('min_price_to_sell') ? (
-                  <FormHelperText error={errors.price_per_piece} sx={{ p: 0, m: -1 }}>
-                    min: {getValues('min_price_to_sell')}
+                // The floor the form enforces (1.71x the cost price), in whole
+                // cents. A bundle's price is locked, so it gets no hint.
+                !currentProduct?.is_variant && lowestPriceInCents(priceCost, values.unit as string) > 0 ? (
+                  <FormHelperText sx={{ p: 0, m: -1 }}>
+                    min: € {lowestPriceInCents(priceCost, values.unit as string).toFixed(2).replace('.', ',')}
                   </FormHelperText>
                 ) : (
                   ''
