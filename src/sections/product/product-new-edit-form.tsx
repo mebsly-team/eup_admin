@@ -313,10 +313,13 @@ export default function ProductNewEditForm({ id, headerActions }: Props) {
         // parent and raises it to the floor on save, so don't block the save.
         if (is_variant) return schema;
         const minimum = minimumPricePerPiece(Number(price_cost), unit);
+        // Prices are typed in whole cents, so name the lowest whole-cent price
+        // (cost 1.85 -> floor 3.1635 -> type 3,17).
+        const lowestCents = Math.ceil(minimum * 100 - 1e-6) / 100;
         return minimum > 0
           ? schema.min(
             minimum,
-            `Prijs per stuk moet minstens ${String(priceMarginForUnit(unit)).replace('.', ',')}x de kostprijs zijn (minimaal ${minimum.toFixed(4)})`
+            `Prijs per stuk moet minstens ${String(priceMarginForUnit(unit)).replace('.', ',')}x de kostprijs zijn: minimaal € ${lowestCents.toFixed(2).replace('.', ',')}`
           )
           : schema;
       })
@@ -326,6 +329,10 @@ export default function ProductNewEditForm({ id, headerActions }: Props) {
         function isTwoDecimals(value) {
           if (value === undefined || value === null) return true;
           if (this.parent?.is_variant) return true;
+          // The backend derives the price from the cost price with 4 decimals
+          // (cost 1.85 x 1.71 = 3.1635); keeping that saved price is fine.
+          const savedPrice = Number(currentProduct?.price_per_piece);
+          if (Number.isFinite(savedPrice) && Math.abs(Number(value) - savedPrice) < 1e-9) return true;
           const stringValue = value.toString();
           const decimalPlaces = stringValue.split('.')[1]?.length || 0;
           return decimalPlaces <= 2;
