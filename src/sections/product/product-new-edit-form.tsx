@@ -2059,9 +2059,12 @@ export default function ProductNewEditForm({ id, headerActions }: Props) {
               type="number"
               value={getValues('price_cost')}
               onChange={(e) => {
+                // Re-check right away so a fixed price clears its old error
+                // (this onChange replaces the one react-hook-form would validate on).
                 setValue(
                   'price_cost',
-                  e.target.value !== '' ? Number(e.target.value) : e.target.value
+                  e.target.value !== '' ? Number(e.target.value) : e.target.value,
+                  { shouldValidate: true }
                 );
                 setValue(
                   'variant_discount',
@@ -2146,9 +2149,12 @@ export default function ProductNewEditForm({ id, headerActions }: Props) {
               type="number"
               value={getValues('price_per_piece')}
               onChange={(e) => {
+                // Re-check right away so a fixed price clears its old error
+                // (this onChange replaces the one react-hook-form would validate on).
                 setValue(
                   'price_per_piece',
-                  e.target.value !== '' ? Number(e.target.value) : e.target.value
+                  e.target.value !== '' ? Number(e.target.value) : e.target.value,
+                  { shouldValidate: true }
                 );
                 setValue(
                   'variant_discount',
