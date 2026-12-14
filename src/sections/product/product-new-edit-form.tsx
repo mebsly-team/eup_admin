@@ -56,6 +56,14 @@ import FormProvider, {
 import { CategorySelector } from 'src/sections/category/CategorySelector';
 
 import Rating from './Rating';
+import {
+  RESUME_PARAM,
+  readProductDraft,
+  saveProductDraft,
+  clearProductDraft,
+  isDraftOfProduct,
+  dropLegacyProductDraft,
+} from './product-form-draft';
 import ProductVariantForm from './product-variant-form';
 import ProductSiblingForm from './product-sibling-form';
 import ProductDetailsHistory from './product-details-history';
@@ -651,11 +659,48 @@ export default function ProductNewEditForm({ id, headerActions }: Props) {
     }
   };
 
-  const getLocalSavedData = () => {
-    const savedData = JSON.parse(localStorage.getItem('formData') || '{}');
-    if (savedData) {
-      methods.reset(savedData); // Reset form with saved data
+  // What a failed save left behind. Read when a product is opened, so the
+  // notice does not pop up on the form the values are still in.
+  const [draft, setDraft] = useState(() => readProductDraft());
+  const draftIsThisProduct = isDraftOfProduct(draft, id);
+
+  useEffect(() => {
+    dropLegacyProductDraft();
+    setDraft(readProductDraft());
+  }, [id]);
+
+  let draftMessage = '';
+  if (draft) {
+    const when = draft.savedAt ? ` (${format(new Date(draft.savedAt), 'dd-MM-yyyy HH:mm')})` : '';
+    if (draftIsThisProduct && draft.productId) {
+      draftMessage = `Dit product heeft nog wijzigingen die niet zijn opgeslagen${when}. Klik op Verdergaan om ermee verder te gaan, of op Wissen om ze te verwijderen.`;
+    } else {
+      const what = draft.productId ? 'een product' : 'een nieuw product';
+      const name = draft.title ? `: ${draft.title}` : '';
+      const goOn = draftIsThisProduct
+        ? 'om ermee verder te gaan'
+        : 'om het te openen en ermee verder te gaan';
+      draftMessage = `Er is nog ${what} dat niet is opgeslagen${name}${when}. Klik op Verdergaan ${goOn}, of op Wissen om de niet-opgeslagen gegevens te verwijderen.`;
     }
+  }
+
+  const handleResumeDraft = () => {
+    if (!draft) return;
+    if (draftIsThisProduct) {
+      methods.reset(draft.data);
+      setDraft(null);
+      return;
+    }
+    // The draft belongs to another product: open that one and load it there.
+    const draftPath = draft.productId
+      ? paths.dashboard.product.edit(draft.productId)
+      : paths.dashboard.product.new;
+    window.location.assign(`${draftPath}?${RESUME_PARAM}=1`);
+  };
+
+  const handleDiscardDraft = () => {
+    clearProductDraft();
+    setDraft(null);
   };
 
   const getVariants = async () => {
@@ -928,6 +973,21 @@ export default function ProductNewEditForm({ id, headerActions }: Props) {
     }
   }, [currentProduct, reset]);
 
+  // "Verdergaan" on another product's page lands here with ?concept=1: load
+  // the draft once the product's own values are in the form.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has(RESUME_PARAM)) return;
+    if (id && !currentProduct?.id) return;
+    const saved = readProductDraft();
+    if (saved && isDraftOfProduct(saved, id)) {
+      reset(saved.data);
+      setDraft(null);
+    }
+    url.searchParams.delete(RESUME_PARAM);
+    window.history.replaceState({}, '', url);
+  }, [id, currentProduct?.id, reset]);
+
   const handleFormSubmit = () => {
     // Check for errors
     if (Object.keys(errors).length > 0) {
@@ -963,7 +1023,7 @@ export default function ProductNewEditForm({ id, headerActions }: Props) {
 
   const onSubmit = handleSubmit(async (data) => {
     console.log('handleSubmit data', data);
-    localStorage.setItem('formData', JSON.stringify(data));
+    saveProductDraft(currentProduct?.id, data);
     try {
       const ex_date = data.expiry_date ? format(new Date(data.expiry_date), 'yyyy-MM-dd') : null;
       data.expiry_date = ex_date;
@@ -1164,7 +1224,8 @@ export default function ProductNewEditForm({ id, headerActions }: Props) {
       const formValues = { ...responseData };
       delete formValues.sibling_products;
       methods.reset(formValues);
-      localStorage.removeItem('formData');
+      clearProductDraft();
+      setDraft(null);
       enqueueSnackbar(currentProduct ? t('update_success') : t('create_success'));
 
       if (activeAction === 'save_stay') {
@@ -1356,17 +1417,26 @@ export default function ProductNewEditForm({ id, headerActions }: Props) {
             </Button>
           }
         />
-        {localStorage.getItem('formData') && (
-          <Alert
-            severity="info"
-            sx={{ mx: 3, mt: 2 }}
-            action={
-              <Button color="inherit" size="small" onClick={getLocalSavedData}>
-                Laden
-              </Button>
-            }
-          >
-            {t('import_data_from_local_storage')}
+        {draft && (
+          <Alert severity="info" sx={{ mx: 3, mt: 2, '& .MuiAlert-message': { flexGrow: 1 } }}>
+            {/* The buttons sit under the text on narrow screens, where an action
+                slot beside it would squeeze the text into a few letters a line. */}
+            <Stack
+              direction={{ xs: 'column', lg: 'row' }}
+              spacing={1.5}
+              alignItems={{ xs: 'flex-start', lg: 'center' }}
+              justifyContent="space-between"
+            >
+              <Box>{draftMessage}</Box>
+              <Stack direction="row" spacing={1} flexShrink={0}>
+                <Button color="inherit" size="small" variant="outlined" onClick={handleResumeDraft}>
+                  Verdergaan
+                </Button>
+                <Button color="inherit" size="small" onClick={handleDiscardDraft}>
+                  Wissen
+                </Button>
+              </Stack>
+            </Stack>
           </Alert>
         )}
 
