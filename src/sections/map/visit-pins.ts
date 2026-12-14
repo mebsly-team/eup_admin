@@ -197,11 +197,27 @@ const findPinsForEvent = (event: VisitEvent, pins: Pin[], pinsByUser: Map<string
 
 // A number at the start of the title is the number the planner chose: "04 - Sbc bvba", "4. Sbc".
 // Times such as "10:30 Overleg" are not, hence the letter after the separator.
+const ROUTE_NUMBER = /^(\s*)(\d{1,3})(\s*[-–—.:)]+\s*)(?=\p{L})/u;
+
 const routeNumber = (title: string) => {
-  const match = /^\s*(\d{1,3})\s*[-–—.:)]+\s*(?=\p{L})/u.exec(title);
-  const value = match ? Number(match[1]) : 0;
+  const match = ROUTE_NUMBER.exec(title);
+  const value = match ? Number(match[2]) : 0;
   return value > 0 ? value : null;
 };
+
+/** The title without the planner's number: the list shows the number next to it. */
+export const stripRouteNumber = (title: string) =>
+  routeNumber(title) ? title.replace(ROUTE_NUMBER, '') : title;
+
+// "04 - Sbc bvba" with 5 becomes "05 - Sbc bvba": the planner's own way of writing stays.
+const withRouteNumber = (title: string, number: number) =>
+  routeNumber(title)
+    ? title.replace(
+        ROUTE_NUMBER,
+        (_match, lead: string, digits: string, separator: string) =>
+          `${lead}${String(number).padStart(digits.length, '0')}${separator}`
+      )
+    : `${String(number).padStart(2, '0')} - ${title.trim()}`;
 
 const dayLabels = (dayEvents: VisitEvent[]) => {
   const labels = new Map<string, number>();
@@ -325,4 +341,132 @@ export function findVisitSlot(events: VisitEvent[], day: Date, durationMs: numbe
     free = Math.max(free, appointments[i].end);
   }
   return null;
+}
+
+// ----------------------------------------------------------------------
+// The route of one day, and moving a stop to another place in it.
+
+export type RouteStop<E extends VisitEvent = VisitEvent> = { event: E; label: number };
+
+/** What has to be written to the calendar: only the fields that changed. */
+export type RouteChange = { id: string; title?: string; start?: number; end?: number };
+
+const MINUTE = 60 * 1000;
+
+/** The appointments of a day in the order of their numbers on the map. */
+export function dayRoute<E extends VisitEvent>(events: E[], day: number): RouteStop<E>[] {
+  const dayStart = startOfDay(day);
+  const dayEvents = events
+    .filter((event) => !event.allDay && startOfDay(event.start) === dayStart)
+    .sort((a, b) => a.start - b.start);
+  const labels = dayLabels(dayEvents);
+
+  return dayEvents
+    .map((event) => ({ event, label: labels.get(event.id) as number }))
+    .sort((a, b) => a.label - b.label || a.event.start - b.event.start);
+}
+
+export const applyRouteChanges = <E extends VisitEvent>(events: E[], changes: RouteChange[]): E[] => {
+  if (!changes.length) return events;
+  const byId = new Map(changes.map((change) => [change.id, change]));
+  return events.map((event) => {
+    const change = byId.get(event.id);
+    return change ? { ...event, ...change } : event;
+  });
+};
+
+/** The changes that put everything back the way it was before `changes`. */
+export const revertRouteChanges = <E extends VisitEvent>(
+  events: E[],
+  changes: RouteChange[]
+): RouteChange[] => {
+  const byId = new Map(events.map((event) => [event.id, event]));
+  return changes.flatMap((change) => {
+    const event = byId.get(change.id);
+    if (!event) return [];
+    return [
+      {
+        id: change.id,
+        ...(change.title !== undefined && { title: event.title }),
+        ...(change.start !== undefined && { start: event.start, end: event.end }),
+      },
+    ];
+  });
+};
+
+const moved = <T>(list: T[], from: number, to: number) => {
+  const next = [...list];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+};
+
+// The times and the numbers of the day stay where they are, the stops change places. A stop keeps
+// its own length, so a long visit that moves forward pushes the ones behind it back, and a break
+// between two stops stays between the stops at those places.
+const rearrange = <E extends VisitEvent>(
+  before: RouteStop<E>[],
+  after: RouteStop<E>[],
+  numberEveryStop: boolean
+): RouteChange[] => {
+  const numbers = before.map((stop) => stop.label).sort((a, b) => a - b);
+  const slots = before
+    .map(({ event }) => ({ start: event.start, end: event.end }))
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+  // Appointments that overlap cannot be laid out one behind the other without growing the day:
+  // then each stop only takes the start of its new place.
+  const backToBack = slots.every((slot, i) => i === 0 || slot.start >= slots[i - 1].end);
+
+  const changes: RouteChange[] = [];
+  let cursor = slots[0].start;
+  let previousStart = -Infinity;
+
+  after.forEach(({ event }, i) => {
+    const length = event.end - event.start;
+    const start = backToBack ? cursor : Math.max(slots[i].start, previousStart + MINUTE);
+    const end = start + length;
+    previousStart = start;
+    if (backToBack && i < slots.length - 1) cursor = end + (slots[i + 1].start - slots[i].end);
+
+    const number = numberEveryStop ? i + 1 : numbers[i];
+    const title =
+      numberEveryStop || routeNumber(event.title) ? withRouteNumber(event.title, number) : event.title;
+
+    const change: RouteChange = { id: event.id };
+    if (title !== event.title) change.title = title;
+    if (start !== event.start || end !== event.end) {
+      change.start = start;
+      change.end = end;
+    }
+    if (change.title !== undefined || change.start !== undefined) changes.push(change);
+  });
+
+  return changes;
+};
+
+/**
+ * Moves the stop at `from` to `to` in the route of a day. Only the stops between the two places
+ * are touched. Returns what to write to the calendar.
+ */
+export function moveRouteStop<E extends VisitEvent>(
+  events: E[],
+  day: number,
+  from: number,
+  to: number
+): RouteChange[] {
+  const route = dayRoute(events, day);
+  const inRoute = (index: number) => Number.isInteger(index) && index >= 0 && index < route.length;
+  if (from === to || !inRoute(from) || !inRoute(to)) return [];
+
+  const wanted = moved(route, from, to);
+  const low = Math.min(from, to);
+  const high = Math.max(from, to) + 1;
+  const changes = rearrange(route.slice(low, high), wanted.slice(low, high), false);
+
+  // A day with numbers typed in some titles only, and not in the order of the times, can come out
+  // in another order than the one asked for. Then every stop of the day gets its number written.
+  const order = (stops: RouteStop<E>[]) => stops.map((stop) => stop.event.id).join('|');
+  if (order(dayRoute(applyRouteChanges(events, changes), day)) === order(wanted)) return changes;
+
+  return rearrange(route, wanted, true);
 }

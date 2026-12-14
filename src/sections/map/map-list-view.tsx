@@ -39,7 +39,18 @@ import Iconify from 'src/components/iconify';
 import { useRouter } from 'src/routes/hooks';
 import { paths } from 'src/routes/paths';
 
-import { addDays, findVisitSlot, matchVisitsToPins, pinKey } from './visit-pins';
+import RouteOrderList from './route-order-list';
+import {
+  addDays,
+  pinKey,
+  dayRoute,
+  RouteChange,
+  findVisitSlot,
+  moveRouteStop,
+  applyRouteChanges,
+  matchVisitsToPins,
+  revertRouteChanges,
+} from './visit-pins';
 
 interface Address {
   id: string;
@@ -156,7 +167,22 @@ interface PlanningOrder {
 
 const PLANNING_MARKER_COLOR = '#D32F2F';
 
+// The number on a pin without a colour of its own day (today, or further away than ten days).
+const DEFAULT_LABEL_COLOR = '#1111FF';
+
+type PanelView = 'calendar' | 'route';
+const PANEL_VIEW_KEY = 'map-panel-view';
+
+const storedPanelView = (): PanelView => {
+  try {
+    return localStorage.getItem(PANEL_VIEW_KEY) === 'route' ? 'route' : 'calendar';
+  } catch (error) {
+    return 'calendar';
+  }
+};
+
 const EVENTS_REFRESH_INTERVAL_MS = 30 * 1000;
+const ROUTE_RETRY_DELAY_MS = 1000;
 const EVENTS_DAYS_BACK = 30;
 const EVENTS_DAYS_AHEAD = 60;
 
@@ -208,7 +234,7 @@ const createCustomIcon = (color: string, label?: string | number, labelBgColor?:
   iconUrl: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 40" width="36" height="40">
       <path fill="${color}" stroke="#fff" stroke-width="2" d="M18 2 C11.373 2 6 7.373 6 14 C6 20.627 18 38 18 38 C18 38 30 20.627 30 14 C30 7.373 24.627 2 18 2 z"/>
-      ${label ? `<circle fill="${labelBgColor || '#11F'}" cx="18" cy="14" r="8"/>` : ''}
+      ${label ? `<circle fill="${labelBgColor || DEFAULT_LABEL_COLOR}" cx="18" cy="14" r="8"/>` : ''}
       ${label ? `<text x="18" y="18" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${String(label)}</text>` : ''}
     </svg>
   `),
@@ -299,7 +325,14 @@ const Map = () => {
   const fetchTimeoutRef = useRef<NodeJS.Timeout>();
   const calendarRef = useRef<Calendar>(null);
   const lastEventsFetchRef = useRef(0);
-  const { enqueueSnackbar } = useSnackbar();
+  const { enqueueSnackbar, closeSnackbar } = useSnackbar();
+
+  // The left panel shows the day as a calendar or as the route: the stops in order.
+  const [panelView, setPanelView] = useState<PanelView>(storedPanelView);
+  const [selectedDay, setSelectedDay] = useState(() => new Date().setHours(0, 0, 0, 0));
+  const [routeSaving, setRouteSaving] = useState(false);
+  const routeSavingRef = useRef(false);
+  const undoSnackbarRef = useRef<string | number | null>(null);
 
   // Add new state for time change dialog
   const [timeChangeDialog, setTimeChangeDialog] = useState<TimeChangeDialogState>({
@@ -323,7 +356,8 @@ const Map = () => {
       const googleEvents = await readCalendarEvents(eventsFrom, eventsUntil);
 
       // Clicking through the calendar starts several reads: only the last one counts.
-      if (lastEventsFetchRef.current !== startedAt) return;
+      // While a new order is being written, Google still has part of the old one.
+      if (lastEventsFetchRef.current !== startedAt || routeSavingRef.current) return;
 
       setEvents((previous) =>
         JSON.stringify(previous) === JSON.stringify(googleEvents) ? previous : googleEvents
@@ -801,6 +835,178 @@ const Map = () => {
     }
   };
 
+  const routeStops = useMemo(() => dayRoute(events, selectedDay), [events, selectedDay]);
+
+  // Where the stops of the list are on the map
+  const stopPlaces = useMemo(() => {
+    const places = new globalThis.Map<string, [number, number]>();
+    users.forEach((user) => {
+      user.addresses.forEach((address) => {
+        const visit = pinVisits.get(pinKey(user.id, address.id));
+        if (visit && !places.has(visit.event.id)) {
+          places.set(visit.event.id, [Number(address.latitude), Number(address.longitude)]);
+        }
+      });
+    });
+    return places;
+  }, [users, pinVisits]);
+
+  const stopsOnMap = useMemo(() => new Set(stopPlaces.keys()), [stopPlaces]);
+
+  const handleShowStopOnMap = (eventId: string) => {
+    const place = stopPlaces.get(eventId);
+    if (place && mapRef.current) {
+      mapRef.current.flyTo(place, Math.max(14, mapRef.current.getZoom()));
+    }
+  };
+
+  const handlePanelViewChange = (_event: React.MouseEvent<HTMLElement>, view: PanelView | null) => {
+    if (!view || view === panelView) return;
+    const calendarApi = calendarRef.current?.getApi();
+    // The route is the route of one day
+    if (view === 'route' && calendarApi && calendarApi.view.type !== 'timeGridDay') {
+      calendarApi.changeView('timeGridDay');
+    }
+    setPanelView(view);
+    try {
+      localStorage.setItem(PANEL_VIEW_KEY, view);
+    } catch (error) {
+      // The choice is only a convenience
+    }
+  };
+
+  // The calendar was laid out while it was hidden
+  useEffect(() => {
+    if (panelView !== 'calendar') return undefined;
+    const frame = requestAnimationFrame(() => calendarRef.current?.getApi().updateSize());
+    return () => cancelAnimationFrame(frame);
+  }, [panelView]);
+
+  const writeRouteChange = async (change: RouteChange) => {
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const resource = {
+      ...(change.title !== undefined && { summary: change.title }),
+      ...(change.start !== undefined &&
+        change.end !== undefined && {
+          start: { dateTime: new Date(change.start).toISOString(), timeZone },
+          end: { dateTime: new Date(change.end).toISOString(), timeZone },
+        }),
+    };
+    const patch = async () => {
+      const response = await withCalendarToken<any>(() =>
+        window.gapi.client.calendar.events.patch({
+          calendarId: GOOGLE_CALENDAR_ID,
+          eventId: change.id,
+          resource,
+        })
+      );
+      if (response.status !== 200) {
+        throw new Error('Google Agenda heeft de wijziging niet opgeslagen');
+      }
+    };
+    try {
+      await patch();
+    } catch (error) {
+      // Google sometimes refuses a change that it takes a moment later
+      await new Promise((resolve) => setTimeout(resolve, ROUTE_RETRY_DELAY_MS));
+      await patch();
+    }
+  };
+
+  // `revert` holds the same stops as they are now. With `offerUndo` the message that the order
+  // was saved gets a button that writes them back.
+  const saveRouteChanges = async (changes: RouteChange[], revert: RouteChange[], offerUndo: boolean) => {
+    if (routeSavingRef.current || !changes.length) return;
+
+    if (undoSnackbarRef.current !== null) {
+      closeSnackbar(undoSnackbarRef.current);
+      undoSnackbarRef.current = null;
+    }
+    if (!window.gapi?.client?.calendar) {
+      enqueueSnackbar('Google Agenda is niet verbonden', { variant: 'error' });
+      return;
+    }
+
+    routeSavingRef.current = true;
+    setRouteSaving(true);
+    // The list shows the new order at once; Google gets it stop by stop, because it refuses a
+    // burst of changes to one calendar.
+    setEvents((previous) => applyRouteChanges(previous, changes));
+
+    const written: string[] = [];
+    let failed = false;
+    try {
+      for (let i = 0; i < changes.length; i += 1) {
+        // eslint-disable-next-line no-await-in-loop
+        await writeRouteChange(changes[i]);
+        written.push(changes[i].id);
+      }
+
+      if (offerUndo) {
+        undoSnackbarRef.current = enqueueSnackbar('Volgorde aangepast', {
+          variant: 'success',
+          autoHideDuration: 8000,
+          action: (snackbarId) => (
+            <Button
+              size="small"
+              color="inherit"
+              onClick={() => {
+                closeSnackbar(snackbarId);
+                undoSnackbarRef.current = null;
+                saveRouteChanges(revert, changes, false);
+              }}
+            >
+              Ongedaan maken
+            </Button>
+          ),
+        });
+      } else {
+        enqueueSnackbar('Vorige volgorde hersteld', { variant: 'success' });
+      }
+    } catch (error) {
+      failed = true;
+      console.error('Error saving route order:', error);
+      enqueueSnackbar(
+        `Volgorde kon niet worden opgeslagen: ${calendarErrorMessage(error, 'onbekende fout')}`,
+        { variant: 'error' }
+      );
+
+      // Half a new order is worse than the old one: two stops would share a time and a number.
+      const writtenBack = revert.filter((change) => written.includes(change.id)).reverse();
+      for (let i = 0; i < writtenBack.length; i += 1) {
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await writeRouteChange(writtenBack[i]);
+        } catch (revertError) {
+          console.error('Error restoring route order:', revertError);
+        }
+      }
+      setEvents((previous) => applyRouteChanges(previous, revert));
+    } finally {
+      routeSavingRef.current = false;
+      setRouteSaving(false);
+    }
+
+    // After an error Google decides what the day looks like
+    if (failed) fetchEvents();
+  };
+
+  const handleMoveStop = (from: number, to: number) => {
+    const changes = moveRouteStop(events, selectedDay, from, to);
+    saveRouteChanges(changes, revertRouteChanges(events, changes), true);
+  };
+
+  const handleEditStopTime = (eventId: string) => {
+    const stop = events.find((event) => event.id === eventId);
+    if (!stop) return;
+    setTimeChangeDialog({
+      open: true,
+      eventId,
+      start: new Date(stop.start),
+      end: new Date(stop.end),
+    });
+  };
+
   const handleEventDrop = async (info: any) => {
     try {
       const { event } = info;
@@ -1099,12 +1305,51 @@ const Map = () => {
           height: '100%'
         }}
       >
-        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1 }}>
           <Typography variant="h6">Planning</Typography>
           <GoogleCalendarAuth />
         </Stack>
+        <ToggleButtonGroup
+          exclusive
+          fullWidth
+          size="small"
+          value={panelView}
+          onChange={handlePanelViewChange}
+          aria-label="Weergave van de planning"
+          sx={{
+            mb: 1,
+            '& .MuiToggleButton-root': { py: 0.25, fontSize: '0.8rem', textTransform: 'none' },
+          }}
+        >
+          <ToggleButton value="calendar">Agenda</ToggleButton>
+          <ToggleButton value="route">Volgorde</ToggleButton>
+        </ToggleButtonGroup>
+
+        {panelView === 'route' && (
+          <RouteOrderList
+            day={selectedDay}
+            isToday={selectedDay === todayStart}
+            stops={routeStops}
+            numberColor={
+              DAY_LABEL_COLORS[Math.round((selectedDay - todayStart) / (24 * 60 * 60 * 1000))] ||
+              DEFAULT_LABEL_COLOR
+            }
+            saving={routeSaving}
+            onMap={stopsOnMap}
+            onMove={handleMoveStop}
+            onShowOnMap={handleShowStopOnMap}
+            onEditTime={handleEditStopTime}
+            onDelete={handleEventDelete}
+            onPreviousDay={() => calendarRef.current?.getApi().prev()}
+            onNextDay={() => calendarRef.current?.getApi().next()}
+            onToday={() => calendarRef.current?.getApi().today()}
+          />
+        )}
+
         <StyledCalendar sx={{
           flexGrow: 1,
+          // Stays mounted: "Plan bezoek" and the day of the route follow the calendar's date.
+          ...(panelView !== 'calendar' && { display: 'none' }),
           '& .fc .fc-button': {
             padding: '2px 6px',
             fontSize: '0.75rem',
@@ -1169,6 +1414,7 @@ const Map = () => {
               setVisibleRange((previous) =>
                 previous?.start === start && previous?.end === end ? previous : { start, end }
               );
+              setSelectedDay(new Date(dates.view.calendar.getDate()).setHours(0, 0, 0, 0));
             }}
             eventDrop={handleEventDrop}
             eventResize={handleEventResize}
