@@ -44,7 +44,9 @@ import {
   addDays,
   pinKey,
   dayRoute,
+  visitAge,
   RouteChange,
+  buildVisitLog,
   findVisitSlot,
   moveRouteStop,
   applyRouteChanges,
@@ -185,6 +187,9 @@ const EVENTS_REFRESH_INTERVAL_MS = 30 * 1000;
 const ROUTE_RETRY_DELAY_MS = 1000;
 const EVENTS_DAYS_BACK = 30;
 const EVENTS_DAYS_AHEAD = 60;
+// How far back the calendar is read to find a customer's last visit
+const VISIT_HISTORY_DAYS = 365;
+const VISIT_HISTORY_RETRY_MS = 60 * 1000;
 
 const GOOGLE_CALENDAR_ID = import.meta.env.VITE_GOOGLE_CALENDAR_ID || 'm.sahin@europowerbv.nl';
 
@@ -284,6 +289,46 @@ const readCalendarEvents = async (from: number, until: number) => {
   });
 };
 
+// "Laatste bezoek: do 12 nov 2026 · 5 weken geleden"
+const LastVisit = ({
+  label,
+  visit,
+  now,
+  historyRead,
+}: {
+  label: string;
+  visit?: { start: number };
+  now: number;
+  /** Whether the whole year has been read: until then "none" is not known yet. */
+  historyRead: boolean;
+}) => (
+  <Box component="div" sx={{ display: 'flex', alignItems: 'flex-start' }}>
+    <Iconify icon="solar:history-bold" width={14} sx={{ mr: 0.5, mt: '3px', flexShrink: 0 }} />
+    {/* The popup on the map is narrow: there "how long ago" goes to a line of its own, as a whole */}
+    <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 0.75 }}>
+      <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+        {label}:{' '}
+        {visit && (
+          <strong>
+            {new Date(visit.start).toLocaleDateString('nl-NL', {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })}
+          </strong>
+        )}
+        {!visit && (historyRead ? 'geen in 12 maanden' : 'laden…')}
+      </Box>
+      {visit && (
+        <Box component="span" sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}>
+          {visitAge(visit.start, now)}
+        </Box>
+      )}
+    </Box>
+  </Box>
+);
+
 // Separate component to handle map initialization
 const MapInitializer = ({ onMapReady }: { onMapReady: (map: LeafletMap) => void }) => {
   const map = useMap();
@@ -299,6 +344,7 @@ const Map = () => {
   const router = useRouter();
   const [users, setUsers] = useState<User[]>([]);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [olderEvents, setOlderEvents] = useState<CalendarEvent[] | null>(null);
   const [visibleRange, setVisibleRange] = useState<{ start: number; end: number } | null>(null);
   const [mapCenter, setMapCenter] = useState({ lat: 51.6978, lng: 5.3037 });
   const [zoom, setZoom] = useState(8);
@@ -405,6 +451,40 @@ const Map = () => {
   const pinVisits = useMemo(
     () => matchVisitsToPins(events, users, { today: todayStart, visibleRange }),
     [events, users, todayStart, visibleRange]
+  );
+
+  // The year before the calendar's own weeks, only to know when a customer was last visited.
+  // Read once: appointments that far back hardly change.
+  const historyFrom = addDays(todayStart, -VISIT_HISTORY_DAYS);
+  const historyUntil = addDays(todayStart, -EVENTS_DAYS_BACK);
+
+  useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const read = async () => {
+      if (!window.gapi?.client?.calendar) {
+        timer = setTimeout(read, 1000);
+        return;
+      }
+      try {
+        const older = await readCalendarEvents(historyFrom, historyUntil);
+        if (!stopped) setOlderEvents(older);
+      } catch (error) {
+        // The calendar itself reports that Google cannot be reached; this only tries again.
+        console.error('Error fetching earlier visits:', error);
+        if (!stopped) timer = setTimeout(read, VISIT_HISTORY_RETRY_MS);
+      }
+    };
+    read();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [historyFrom, historyUntil]);
+
+  const visitLog = useMemo(
+    () => buildVisitLog(olderEvents ? [...olderEvents, ...events] : events, users),
+    [olderEvents, events, users]
   );
 
   // Fetch color counts on mount
@@ -1211,15 +1291,19 @@ const Map = () => {
     });
   };
 
-  // Add handler for closing time change dialog
+  // The appointment stays in the dialog while it fades out
   const handleCloseTimeChange = () => {
-    setTimeChangeDialog({
-      open: false,
-      eventId: null,
-      start: null,
-      end: null,
-    });
+    setTimeChangeDialog((previous) => ({ ...previous, open: false }));
   };
+
+  const now = Date.now();
+
+  // The appointment that was clicked in the calendar, and the visit to that customer before it
+  const dialogEvent = events.find((event) => event.id === timeChangeDialog.eventId);
+  const dialogPrevious =
+    dialogEvent && !dialogEvent.allDay
+      ? visitLog.lastBefore(dialogEvent, Math.min(now, dialogEvent.start))
+      : null;
 
   // Add handler for saving time changes
   const handleSaveTimeChange = async () => {
@@ -1820,6 +1904,7 @@ const Map = () => {
               return validAddresses.map((address) => {
                 const markerColor = user.customer_color || MARKER_COLORS[0].color;
                 const visit = pinVisits.get(pinKey(user.id, address.id));
+                const lastVisit = visitLog.lastAtPin(pinKey(user.id, address.id), now);
                 const label = visit?.label;
                 const labelBg = visit ? DAY_LABEL_COLORS[visit.diffDays] : undefined;
                 return (
@@ -1947,6 +2032,15 @@ const Map = () => {
                           </IconButton>
                         </Box>
                       )}
+
+                      <Box component="div" sx={{ mt: visit ? 0.5 : 1 }}>
+                        <LastVisit
+                          label="Laatste bezoek"
+                          visit={lastVisit}
+                          now={now}
+                          historyRead={olderEvents !== null}
+                        />
+                      </Box>
 
                       {user.branch && (
                         <Box component="div" sx={{ mt: 1 }}>
@@ -2103,6 +2197,24 @@ const Map = () => {
       <Dialog open={timeChangeDialog.open} onClose={handleCloseTimeChange}>
         <DialogTitle>Afspraaktijd wijzigen</DialogTitle>
         <DialogContent>
+          {dialogEvent && (
+            <Box>
+              <Typography variant="subtitle2" sx={{ overflowWrap: 'anywhere' }}>
+                {dialogEvent.title}
+              </Typography>
+              {/* Without a pin on the map it may be a meeting: then only a visit that was found */}
+              {dialogPrevious && (dialogPrevious.visit || dialogPrevious.atPin) && (
+                <Typography component="div" variant="body2" sx={{ mt: 0.5, color: 'text.secondary' }}>
+                  <LastVisit
+                    label="Vorig bezoek"
+                    visit={dialogPrevious.visit}
+                    now={now}
+                    historyRead={olderEvents !== null}
+                  />
+                </Typography>
+              )}
+            </Box>
+          )}
           <Stack spacing={3} sx={{ mt: 2 }}>
             <MobileDateTimePicker
               label="Start tijd"

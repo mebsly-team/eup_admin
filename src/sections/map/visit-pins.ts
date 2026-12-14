@@ -195,6 +195,52 @@ const findPinsForEvent = (event: VisitEvent, pins: Pin[], pinsByUser: Map<string
   );
 };
 
+const wordsOf = (text: string) => text.split(' ').filter(Boolean);
+
+// Finds the pins of an appointment without checking every pin: a year of appointments against a
+// few thousand pins is too much for that. An address or a name can only be in a text that has
+// each of its words, so the pins are filed under the rarest word of each of their phrases, and an
+// appointment is only compared with the pins filed under one of its own words.
+const createPinFinder = (users: PinUser[]) => {
+  const pins = buildPins(users);
+  const pinsByUser = new Map<string, Pin[]>();
+  pins.forEach((pin) => {
+    pinsByUser.set(pin.userId, [...(pinsByUser.get(pin.userId) || []), pin]);
+  });
+
+  const phrasesOf = (pin: Pin) => [...pin.addressPhrases, ...pin.names];
+
+  const pinsWithWord = new Map<string, number>();
+  pins.forEach((pin) => {
+    new Set(phrasesOf(pin).flatMap(wordsOf)).forEach((word) => {
+      pinsWithWord.set(word, (pinsWithWord.get(word) || 0) + 1);
+    });
+  });
+  const count = (word: string) => pinsWithWord.get(word) || 0;
+
+  const filed = new Map<string, Set<number>>();
+  pins.forEach((pin, index) => {
+    phrasesOf(pin).forEach((phrase) => {
+      const rarest = wordsOf(phrase).reduce((a, b) => (count(b) < count(a) ? b : a));
+      const indexes = filed.get(rarest);
+      if (indexes) indexes.add(index);
+      else filed.set(rarest, new Set([index]));
+    });
+  });
+
+  return (event: VisitEvent) => {
+    const text = normalize(`${event.title} ${event.location ?? ''} ${event.description ?? ''}`);
+    const found = new Set<number>();
+    new Set(wordsOf(text)).forEach((word) => {
+      filed.get(word)?.forEach((index) => found.add(index));
+    });
+    const candidates = Array.from(found)
+      .sort((a, b) => a - b)
+      .map((index) => pins[index]);
+    return findPinsForEvent(event, candidates, pinsByUser);
+  };
+};
+
 // A number at the start of the title is the number the planner chose: "04 - Sbc bvba", "4. Sbc".
 // Times such as "10:30 Overleg" are not, hence the letter after the separator.
 const ROUTE_NUMBER = /^(\s*)(\d{1,3})(\s*[-–—.:)]+\s*)(?=\p{L})/u;
@@ -285,15 +331,11 @@ export function matchVisitsToPins<E extends VisitEvent>(
   );
   if (!relevantEvents.length) return result;
 
-  const pins = buildPins(users);
-  const pinsByUser = new Map<string, Pin[]>();
-  pins.forEach((pin) => {
-    pinsByUser.set(pin.userId, [...(pinsByUser.get(pin.userId) || []), pin]);
-  });
+  const findPins = createPinFinder(users);
 
   const eventsByPin = new Map<string, E[]>();
   relevantEvents.forEach((event) => {
-    findPinsForEvent(event, pins, pinsByUser).forEach((pin) => {
+    findPins(event).forEach((pin) => {
       eventsByPin.set(pin.key, [...(eventsByPin.get(pin.key) || []), event]);
     });
   });
@@ -318,6 +360,89 @@ export function matchVisitsToPins<E extends VisitEvent>(
 
   return result;
 }
+
+// ----------------------------------------------------------------------
+// When a customer was last visited: the last appointment with them in the calendar.
+
+export type VisitLog<E extends VisitEvent = VisitEvent> = {
+  /** The last appointment at a pin that started before `before`. */
+  lastAtPin: (key: string, before: number) => E | undefined;
+  /**
+   * The last appointment before `before` with the customer of `event`. Without a pin on the map
+   * for it (`atPin`), the appointment is known by its stored customer or its title only, and it
+   * may not be a visit at all.
+   */
+  lastBefore: (event: VisitEvent, before: number) => { visit?: E; atPin: boolean };
+};
+
+// What the map shows for an appointment without a title
+const NO_TITLE = 'untitled event';
+
+export function buildVisitLog<E extends VisitEvent>(events: E[], users: PinUser[]): VisitLog<E> {
+  // The calendar is read in parts that may overlap: the later copy is the newer one.
+  const unique = new Map<string, E>();
+  events.forEach((event) => {
+    if (!event.allDay) unique.set(event.id, event);
+  });
+  const timedEvents = Array.from(unique.values()).sort((a, b) => a.start - b.start);
+
+  const findPins = createPinFinder(users);
+  const pinGroups = (event: VisitEvent) => findPins(event).map((pin) => `pin:${pin.key}`);
+  // "04 - Sbc bvba" last week and "07 - Sbc bvba" today are the same customer
+  const otherGroups = (event: VisitEvent) => {
+    const groups = event.userId ? [`user:${event.userId}`] : [];
+    const title = normalize(stripRouteNumber(event.title));
+    if (title.length >= MIN_NAME_LENGTH && title !== NO_TITLE) groups.push(`title:${title}`);
+    return groups;
+  };
+
+  // Oldest first in every group
+  const byGroup = new Map<string, E[]>();
+  timedEvents.forEach((event) => {
+    [...pinGroups(event), ...otherGroups(event)].forEach((group) => {
+      const list = byGroup.get(group);
+      if (list) list.push(event);
+      else byGroup.set(group, [event]);
+    });
+  });
+
+  const last = (groups: string[], before: number, exceptId?: string) => {
+    let latest: E | undefined;
+    groups.forEach((group) => {
+      const list = byGroup.get(group) || [];
+      for (let i = list.length - 1; i >= 0; i -= 1) {
+        if (list[i].start < before && list[i].id !== exceptId) {
+          if (!latest || list[i].start > latest.start) latest = list[i];
+          break;
+        }
+      }
+    });
+    return latest;
+  };
+
+  return {
+    lastAtPin: (key, before) => last([`pin:${key}`], before),
+    lastBefore: (event, before) => {
+      // A customer with several shops: the pins say which shop, the stored customer does not.
+      const atPins = pinGroups(event);
+      return atPins.length
+        ? { visit: last(atPins, before, event.id), atPin: true }
+        : { visit: last(otherGroups(event), before, event.id), atPin: false };
+    },
+  };
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** "vandaag", "gisteren", "9 dagen geleden", "5 weken geleden", "4 maanden geleden" */
+export const visitAge = (visit: number, now: number) => {
+  const days = Math.round((startOfDay(now) - startOfDay(visit)) / DAY);
+  if (days <= 0) return 'vandaag';
+  if (days === 1) return 'gisteren';
+  if (days < 14) return `${days} dagen geleden`;
+  if (days < 63) return `${Math.round(days / 7)} weken geleden`;
+  return `${Math.round(days / 30.44)} maanden geleden`;
+};
 
 // Start of a new visit on the given day, or null when the day is full. A new visit goes behind the
 // last appointment, so that the route keeps its order; an evening appointment or an all-day item
