@@ -50,6 +50,8 @@
   "delivery_choice_2": "5 / 10 Gün",
   "delivery_choice_3": "Talep Üzerine",
   "delivery_time": "Teslimat Zamanı",
+  "delivery_time_own_stock": "Otomatik: ürün stokta.",
+  "delivery_time_own_stock_else": "Otomatik: ürün stokta. Stok bitince: {{levertijd}}.",
   "demo": {
     "title": "İngilizce"
   },

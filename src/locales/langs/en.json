@@ -52,6 +52,8 @@
   "delivery_choice_2": "5 / 10 Dagen",
   "delivery_choice_3": "Op Aanvragen",
   "delivery_time": "Delivery Time",
+  "delivery_time_own_stock": "Automatic: product is in stock.",
+  "delivery_time_own_stock_else": "Automatic: product is in stock. Without stock: {{levertijd}}.",
   "demo": {
     "title": "English"
   },

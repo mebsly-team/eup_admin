@@ -98,6 +98,10 @@ function updateQueryParams(key, value) {
   url.searchParams.set(key, value);
   window.history.replaceState({}, '', url);
 }
+// Levertijd "Vandaag Besteld Morgen In Huis": what the shops show for a product
+// we have in our own stock (BE products/stock.py DELIVERY_FROM_OWN_STOCK).
+const OWN_STOCK_DELIVERY = '0';
+
 // The backend's price rule (products/models.py): a piece costs at least
 // PRICE_MARGIN times its cost price, a bundle that less its volume discount.
 const PRICE_MARGIN = 1.71;
@@ -631,6 +635,13 @@ export default function ProductNewEditForm({ id, headerActions }: Props) {
   });
 
   const values = watch();
+  // A unit in our own stock (a bundle: counted in its parent's pieces, see
+  // getParentProduct) is "Vandaag Besteld Morgen In Huis" in the shops.
+  const inOwnStock = Number(values.free_stock) > 0;
+  const levertijdWithoutStock =
+    values.delivery_time && values.delivery_time !== OWN_STOCK_DELIVERY
+      ? DELIVERY_CHOICES.find((option) => option.value === values.delivery_time)?.label
+      : undefined;
   console.log('🚀 ~ ProductNewEditForm ~ errors:', errors);
 
   const handleEmptyNumbers = (event) => {
@@ -2396,7 +2407,21 @@ export default function ProductNewEditForm({ id, headerActions }: Props) {
               label={t('extra_location_stock')}
               labelColor="violet"
             />
-            <RHFSelect name="delivery_time" label={t('delivery_time')} labelColor="violet">
+            {/* In our own stock the shops show "Vandaag Besteld Morgen In Huis"
+                whatever is chosen here (BE stock.current_delivery_time). The
+                field keeps its own value: it counts again when the stock is sold. */}
+            <RHFSelect
+              name="delivery_time"
+              label={t('delivery_time')}
+              labelColor="violet"
+              {...(inOwnStock && {
+                value: OWN_STOCK_DELIVERY,
+                disabled: true,
+                helperText: levertijdWithoutStock
+                  ? t('delivery_time_own_stock_else', { levertijd: levertijdWithoutStock })
+                  : t('delivery_time_own_stock'),
+              })}
+            >
               <MenuItem value="">--</MenuItem>
               <Divider sx={{ borderStyle: 'dashed' }} />
               {DELIVERY_CHOICES.map((option) => (
