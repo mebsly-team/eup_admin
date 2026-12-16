@@ -65,6 +65,14 @@ const STICKY_PRODUCT_CELL = (theme: Theme): SystemStyleObject<Theme> => ({
   },
 });
 
+// Some products list many rack codes; those wrap instead of widening the table.
+const LOCATION_LINE = {
+  maxWidth: 180,
+  ml: 'auto',
+  whiteSpace: 'normal',
+  overflowWrap: 'anywhere',
+} as const;
+
 type PurchaseHistory = {
   id: string;
   action: string;
@@ -306,6 +314,8 @@ export default function PurchaseEditView() {
             vat: vatRate,
             overall_stock: product.overall_stock || 0,
             free_stock: product.free_stock || 0,
+            location: product.location,
+            extra_location: product.extra_location,
             min_stock_value: product.min_stock_value || 0,
             min_order_amount: product.min_order_amount || 0,
             max_stock_at_rack: product.max_stock_at_rack || 0,
@@ -1313,6 +1323,24 @@ export default function PurchaseEditView() {
                             <Typography variant="caption" display="block">
                               {t('free_stock')}: {(item.product_detail as any)?.free_stock || 0}
                             </Typography>
+                            <Typography
+                              variant="caption"
+                              display="block"
+                              sx={LOCATION_LINE}
+                            >
+                              {t('location')}:{' '}
+                              <strong>{(item.product_detail as any)?.location || '-'}</strong>
+                            </Typography>
+                            {(item.product_detail as any)?.extra_location && (
+                              <Typography
+                                variant="caption"
+                                display="block"
+                                sx={LOCATION_LINE}
+                              >
+                                {t('extra_location')}:{' '}
+                                <strong>{(item.product_detail as any).extra_location}</strong>
+                              </Typography>
+                            )}
                           </TableCell>
                           <TableCell align="right">
                             <Typography variant="caption" display="block">
