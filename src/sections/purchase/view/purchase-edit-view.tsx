@@ -39,6 +39,7 @@ import { ISupplierItem } from 'src/types/supplier';
 import { IProductItem } from 'src/types/product';
 import PurchaseDetailsHistory from './purchase-details-history';
 import PurchaseSupplierStock, { fetchSupplierOffers } from '../purchase-supplier-stock';
+import { isPurchasableProduct } from '../purchase-units';
 import { countries } from 'src/assets/data/countries';
 
 // Where the item table scrolls sideways (below about 1280 px), image and
@@ -260,7 +261,8 @@ export default function PurchaseEditView() {
     if (!query) return;
     try {
       const response = await axiosInstance.get(`/products/?ean=${encodeURIComponent(query)}`);
-      const results: any[] = Array.isArray(response.data) ? response.data : response.data?.results || [];
+      const allResults: any[] = Array.isArray(response.data) ? response.data : response.data?.results || [];
+      const results = allResults.filter(isPurchasableProduct);
       if (results.length === 0) {
         enqueueSnackbar(t('product_not_found'), { variant: 'error' });
         return;

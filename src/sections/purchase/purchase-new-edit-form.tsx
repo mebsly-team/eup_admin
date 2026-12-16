@@ -30,6 +30,7 @@ import axiosInstance from 'src/utils/axios';
 
 import { IPurchaseItem } from 'src/types/purchase';
 import { ISupplierItem } from 'src/types/supplier';
+import { isPurchasableProduct } from './purchase-units';
 import { IProductItem } from 'src/types/product';
 
 type PurchaseHistory = {
@@ -39,8 +40,6 @@ type PurchaseHistory = {
   created_at: string;
   user: string;
 };
-
-const EXCLUDED_PURCHASE_UNITS = ['pak', 'package', 'box', 'pallet_layer', 'pallet_full'];
 
 export default function PurchaseEditView() {
   const { user } = useAuthContext();
@@ -87,8 +86,7 @@ export default function PurchaseEditView() {
     try {
       const response = await axiosInstance.get(`/products/?ean=${encodeURIComponent(query)}`);
       const allResults: any[] = Array.isArray(response.data) ? response.data : response.data?.results || [];
-      // Bundle products (package/box/pallet) are never bought directly.
-      const results = allResults.filter((product) => !EXCLUDED_PURCHASE_UNITS.includes(product.unit));
+      const results = allResults.filter(isPurchasableProduct);
       if (results.length === 0) {
         enqueueSnackbar(t('product_not_found'), { variant: 'error' });
         return;
