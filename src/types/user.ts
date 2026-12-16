@@ -99,6 +99,8 @@ export type IUserItem = {
   addresses: any[]
   address_list: any[]
   last_login: any
+  registered_at?: string | null
+  registered_at_estimated?: boolean | null
   is_superuser: boolean
   email: string
   first_name: string

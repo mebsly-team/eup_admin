@@ -132,6 +132,8 @@ export default function UserListView() {
     { id: 'type', label: 'KvK / BTW', width: 160, padding: 1, hideOnLg: true },
     { id: 'customer_color', label: 'Kleur', width: 150, padding: 1, hideOnMd: true },
     { id: 'classification', label: 'Classificatie', width: 130, padding: 1, hideOnLg: true },
+    { id: 'registered_at', label: 'Geregistreerd', width: 130, padding: 1, hideOnLg: true },
+    { id: 'last_login', label: 'Laatste login', width: 115, padding: 1, hideOnLg: true },
     { id: 'is_active', label: 'Actief', width: 80, padding: 1 },
     { id: '', width: 56, padding: 1 },
   ];

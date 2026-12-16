@@ -19,6 +19,7 @@ import { RouterLink } from 'src/routes/components';
 import { useBoolean } from 'src/hooks/use-boolean';
 
 import axiosInstance from 'src/utils/axios';
+import { fDate, fDateTime } from 'src/utils/format-time';
 
 import { useTranslate } from 'src/locales';
 
@@ -34,7 +35,7 @@ import { ColorDot } from './user-table-toolbar';
 
 // ----------------------------------------------------------------------
 
-export const USER_TABLE_COLUMNS = 9;
+export const USER_TABLE_COLUMNS = 11;
 
 // Columns leave in two steps as the window narrows; what they showed moves
 // under the customer name.
@@ -78,6 +79,9 @@ export default function UserTableRow({
     site_source,
     customer_color,
     classification,
+    registered_at,
+    registered_at_estimated,
+    last_login,
   } = row as any;
 
   const { t } = useTranslate();
@@ -99,6 +103,14 @@ export default function UserTableRow({
 
   const name = business_name || fullname || email;
   const site = site_source === 'europowerbv.com' ? 'europowerbv.com' : 'kooptop.com';
+  // Accounts from before the date was recorded carry a worked-out one.
+  const registeredLabel = registered_at
+    ? `${registered_at_estimated ? 'ca. ' : ''}${fDate(registered_at, 'dd-MM-yyyy')}`
+    : '—';
+  const registeredTitle = registered_at_estimated
+    ? 'Geschatte datum: de registratiedatum werd toen nog niet opgeslagen'
+    : fDateTime(registered_at, 'dd-MM-yyyy HH:mm');
+  const loginLabel = fDate(last_login, 'dd-MM-yyyy') || '—';
   const colorLabel = MAP_USER_COLORS.find((c) => c.color === customer_color)?.labelNL;
 
   return (
@@ -116,7 +128,7 @@ export default function UserTableRow({
           {relation_code || '—'}
         </TableCell>
 
-        <TableCell sx={{ px: 1, maxWidth: { xs: '42vw', md: 320 } }}>
+        <TableCell sx={{ px: 1, maxWidth: { xs: '42vw', md: 190, xl: 320 } }}>
           <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>
             <Link
               component={RouterLink}
@@ -147,9 +159,19 @@ export default function UserTableRow({
             {relation_code ? `${relation_code} · ` : ''}
             {email}
           </Typography>
+          {[`Sinds ${registeredLabel}`, `Login ${loginLabel}`].map((line) => (
+            <Typography
+              key={line}
+              variant="caption"
+              noWrap
+              sx={{ color: 'text.secondary', display: { xs: 'block', lg: 'none' } }}
+            >
+              {line}
+            </Typography>
+          ))}
         </TableCell>
 
-        <TableCell sx={{ px: 1, maxWidth: 260, ...HIDE_BELOW_MD }}>
+        <TableCell sx={{ px: 1, maxWidth: { md: 155, xl: 260 }, ...HIDE_BELOW_MD }}>
           <Typography variant="body2" noWrap title={email}>
             {email}
           </Typography>
@@ -180,6 +202,30 @@ export default function UserTableRow({
 
         <TableCell sx={{ px: 1, ...HIDE_BELOW_LG, ...(!classification && { color: 'text.disabled' }) }}>
           {classification || '—'}
+        </TableCell>
+
+        <TableCell
+          sx={{
+            px: 1,
+            whiteSpace: 'nowrap',
+            fontVariantNumeric: 'tabular-nums',
+            ...HIDE_BELOW_LG,
+            ...(!registered_at && { color: 'text.disabled' }),
+          }}
+        >
+          <span title={registeredTitle}>{registeredLabel}</span>
+        </TableCell>
+
+        <TableCell
+          sx={{
+            px: 1,
+            whiteSpace: 'nowrap',
+            fontVariantNumeric: 'tabular-nums',
+            ...HIDE_BELOW_LG,
+            ...(!last_login && { color: 'text.disabled' }),
+          }}
+        >
+          <span title={fDateTime(last_login, 'dd-MM-yyyy HH:mm')}>{loginLabel}</span>
         </TableCell>
 
         <TableCell sx={{ px: 1 }}>
