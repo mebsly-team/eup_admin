@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router-dom';
-import { useState, useEffect, useCallback } from 'react';
+import { useRef, useState, useEffect, useCallback } from 'react';
 
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
@@ -109,7 +109,6 @@ export default function OrderListView() {
 
   const { enqueueSnackbar } = useSnackbar();
 
-  const table = useTable({ defaultOrderBy: 'ordered_date' });
   const { t, onChangeLang } = useTranslate();
 
   const settings = useSettingsContext();
@@ -120,6 +119,12 @@ export default function OrderListView() {
   const [orderList, setOrderList] = useState<IOrderItem[]>([]);
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null);
   const queryParams = new URLSearchParams(location.search);
+
+  // Start on the page in the URL, so coming back from an order doesn't load page 1 first.
+  const table = useTable({
+    defaultOrderBy: 'ordered_date',
+    defaultCurrentPage: Math.max(Number(queryParams.get('page')) || 1, 1) - 1,
+  });
 
   const defaultFilters: IOrderTableFilters = {
     status: queryParams.get('status') || 'all',
@@ -247,7 +252,13 @@ export default function OrderListView() {
     };
   }, [countsQuery, countsVersion]);
 
+  // Only the latest request may fill the table; a slower, older one is ignored.
+  const latestRequestRef = useRef(0);
+
   const getAll = async () => {
+    latestRequestRef.current += 1;
+    const requestId = latestRequestRef.current;
+
     try {
       console.log('OrderListView - fetching orders...');
       setIsLoading(true);
@@ -261,16 +272,18 @@ export default function OrderListView() {
         `/orders/?limit=${table.rowsPerPage}&offset=${table.page * table.rowsPerPage
         }${buildFilterQuery()}${statusFilter}${uninvoicedFilter}${orderByParam}`
       );
+      if (requestId !== latestRequestRef.current) return;
       console.log('OrderListView - orders fetched successfully:', data);
       setCount(data.count || 0);
       setOrderList(data.results || []);
     } catch (error) {
+      if (requestId !== latestRequestRef.current) return;
       console.error('OrderListView - error fetching orders:', error);
       enqueueSnackbar('Error loading orders', { variant: 'error' });
       setOrderList([]);
       setCount(0);
     } finally {
-      setIsLoading(false);
+      if (requestId === latestRequestRef.current) setIsLoading(false);
     }
   };
 
