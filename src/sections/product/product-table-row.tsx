@@ -269,11 +269,15 @@ export default function ProductTableRow({
         <TableCell sx={{ px: 1, maxWidth: 240 }}>
           {offers.length > 0 ? (
             <Stack spacing={0.5}>
-              {offers.map((offer) => (
+              {offers.map((offer, offerIndex) => (
                 <Tooltip
-                  key={offer.supplier_id}
+                  // A supplier can be listed twice, with another article code.
+                  // eslint-disable-next-line react/no-array-index-key
+                  key={`${offer.supplier_id}-${offerIndex}`}
                   placement="left"
-                  title={`Inkoopprijs ${
+                  title={`${
+                    offer.supplier_article_code ? `Art.code ${offer.supplier_article_code} · ` : ''
+                  }Inkoopprijs ${
                     offer.purchase_price !== null ? fCurrency(offer.purchase_price) || '€ 0' : '—'
                   }${
                     offer.stock_updated_at

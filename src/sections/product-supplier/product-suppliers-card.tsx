@@ -329,7 +329,7 @@ export default function ProductSuppliersCard({
         onSaved={() => load()}
         offer={editing}
         productId={productId}
-        excludeSupplierIds={offers.map((offer) => offer.supplier)}
+        existingOffers={offers}
       />
 
       <ConfirmDialog
@@ -338,7 +338,9 @@ export default function ProductSuppliersCard({
         title="Leverancier ontkoppelen"
         content={
           deleting
-            ? `${deleting.supplier_detail.name} en zijn prijs en voorraad worden van dit product verwijderd.`
+            ? `${deleting.supplier_detail.name}${
+                deleting.supplier_article_code ? ` (${deleting.supplier_article_code})` : ''
+              } en zijn prijs en voorraad worden van dit product verwijderd.`
             : ''
         }
         action={

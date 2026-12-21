@@ -25,6 +25,7 @@ export async function fetchSupplierOffers(
     return rows.map((row) => ({
       supplier_id: row.supplier,
       supplier_name: row.supplier_detail?.name || '',
+      supplier_article_code: row.supplier_article_code || '',
       purchase_price: row.purchase_price,
       stock_free: row.stock_free,
       stock_total: row.stock_total,
@@ -53,13 +54,27 @@ type Props = {
  * is more than the supplier has free.
  */
 export default function PurchaseSupplierStock({ offers, supplierId, supplierName, quantity }: Props) {
-  const offer =
+  // A supplier can have several offers on a product (one per article code):
+  // what it can deliver is all of them together.
+  const own =
     supplierId === null || supplierId === undefined
-      ? undefined
-      : offers?.find((candidate) => String(candidate.supplier_id) === String(supplierId));
+      ? []
+      : (offers || []).filter((candidate) => String(candidate.supplier_id) === String(supplierId));
+  const offer = own.length
+    ? {
+        ...own[0],
+        stock_updated_at: own.reduce<string | null>(
+          (latest, candidate) =>
+            candidate.stock_updated_at && (!latest || candidate.stock_updated_at > latest)
+              ? candidate.stock_updated_at
+              : latest,
+          null
+        ),
+      }
+    : undefined;
 
-  const free = Number(offer?.stock_free) || 0;
-  const total = Number(offer?.stock_total) || 0;
+  const free = own.reduce((sum, candidate) => sum + (Number(candidate.stock_free) || 0), 0);
+  const total = own.reduce((sum, candidate) => sum + (Number(candidate.stock_total) || 0), 0);
   const known = !!offer && (!!offer.stock_updated_at || free !== 0 || total !== 0);
 
   if (!known) {

@@ -30,8 +30,9 @@ type Props = {
   // Adding from the product page fixes the product, from the supplier page the supplier.
   productId?: number;
   supplierId?: number;
-  // Suppliers already linked to the product, left out of the picker.
-  excludeSupplierIds?: number[];
+  // The product's offers so far. A supplier can be linked again, as long as
+  // the article code differs from the ones it already has there.
+  existingOffers?: IProductSupplier[];
 };
 
 function apiError(error: any) {
@@ -51,7 +52,7 @@ export default function ProductSupplierDialog({
   offer,
   productId,
   supplierId,
-  excludeSupplierIds = [],
+  existingOffers = [],
 }: Props) {
   const { enqueueSnackbar } = useSnackbar();
   const isEdit = !!offer;
@@ -146,8 +147,28 @@ export default function ProductSupplierDialog({
     }
   };
 
+  // The same supplier with the same article code is one offer, not two.
+  const chosenSupplierId = isEdit ? offer!.supplier : supplierId ?? supplier?.id;
+  const sameSupplier = existingOffers.filter(
+    (other) => other.supplier === chosenSupplierId && other.id !== offer?.id
+  );
+  const duplicateCode = sameSupplier.some(
+    (other) => (other.supplier_article_code || '').trim() === articleCode.trim()
+  );
+  let articleCodeHint = '';
+  if (duplicateCode) {
+    articleCodeHint = articleCode.trim()
+      ? 'Deze leverancier staat al bij dit product met deze artikelcode.'
+      : 'Deze leverancier staat al bij dit product. Vul een andere artikelcode in om hem nog een keer toe te voegen.';
+  } else if (!isEdit && sameSupplier.length) {
+    articleCodeHint = `Staat al bij dit product met artikelcode ${sameSupplier
+      .map((other) => other.supplier_article_code || '(leeg)')
+      .join(', ')}.`;
+  }
+
   const canSave =
     !saving &&
+    !duplicateCode &&
     (isEdit || ((supplierId || supplier) && (productId || product))) &&
     Number(stockFree || 0) >= 0 &&
     Number(stockTotal || 0) >= 0;
@@ -164,7 +185,7 @@ export default function ProductSupplierDialog({
         <Stack spacing={2} sx={{ pt: 1 }}>
           {pickSupplier && (
             <Autocomplete
-              options={supplierOptions.filter((s) => !excludeSupplierIds.includes(s.id))}
+              options={supplierOptions}
               getOptionLabel={(option) => option.name}
               isOptionEqualToValue={(option, value) => option.id === value.id}
               value={supplier}
@@ -201,6 +222,8 @@ export default function ProductSupplierDialog({
             label="Artikelcode leverancier"
             value={articleCode}
             onChange={(event) => setArticleCode(event.target.value)}
+            error={duplicateCode}
+            helperText={articleCodeHint || undefined}
           />
           <TextField
             label="Inkoopprijs (excl. btw)"

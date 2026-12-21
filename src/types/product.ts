@@ -228,6 +228,8 @@ export interface SubCategory {
 export type IProductSupplierSummary = {
   supplier_id: number;
   supplier_name: string;
+  // One supplier can have several offers on a product, one per article code.
+  supplier_article_code?: string;
   purchase_price: string | null;
   stock_free: number;
   stock_total: number;
