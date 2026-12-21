@@ -287,20 +287,81 @@ export default function OrderListView() {
     }
   };
 
+  // The backend syncs in the background, so ask every few seconds how it went.
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  const isMountedRef = useRef(true);
+  // The list as it is when the sync ends: filters or page may have changed by then.
+  const getAllRef = useRef(getAll);
+  getAllRef.current = getAll;
+
+  const pollSyncPayments = (failures = 0) => {
+    if (!isMountedRef.current) return;
+    syncTimerRef.current = setTimeout(async () => {
+      try {
+        const { data } = await axiosInstance.get('/orders/sync-snelstart-payments/status/');
+        if (!isMountedRef.current) return;
+        if (data.status === 'running') {
+          pollSyncPayments();
+          return;
+        }
+        setIsSyncing(false);
+        if (data.status !== 'done') {
+          enqueueSnackbar(data.error || 'Failed to sync payments', { variant: 'error' });
+          return;
+        }
+        enqueueSnackbar(data.message || 'Payments synced successfully', { variant: 'success' });
+        getAllRef.current();
+        setCountsVersion((version) => version + 1);
+      } catch (error) {
+        if (!isMountedRef.current) return;
+        // One missed answer says nothing about the sync itself.
+        if (failures < 4) {
+          pollSyncPayments(failures + 1);
+          return;
+        }
+        console.error('Error syncing payments:', error);
+        setIsSyncing(false);
+        enqueueSnackbar('Failed to sync payments', { variant: 'error' });
+      }
+    }, 3000);
+  };
+
   const handleSyncPayments = async () => {
     setIsSyncing(true);
     try {
-      const response = await axiosInstance.get('/orders/sync-snelstart-payments/');
-      enqueueSnackbar(response.data.message || 'Payments synced successfully', { variant: 'success' });
-      getAll(); // Refresh the list
-      setCountsVersion((version) => version + 1);
+      const { data } = await axiosInstance.post('/orders/sync-snelstart-payments/');
+      if (!data.started) {
+        enqueueSnackbar('A payment sync is already running', { variant: 'info' });
+      }
+      pollSyncPayments();
     } catch (error) {
       console.error('Error syncing payments:', error);
       enqueueSnackbar('Failed to sync payments', { variant: 'error' });
-    } finally {
       setIsSyncing(false);
     }
   };
+
+  // A sync that is still running, started here before or by a colleague,
+  // shows on the button as well.
+  useEffect(() => {
+    isMountedRef.current = true;
+    axiosInstance
+      .get('/orders/sync-snelstart-payments/status/')
+      .then(({ data }) => {
+        if (!isMountedRef.current || data.status !== 'running' || syncTimerRef.current) return;
+        setIsSyncing(true);
+        pollSyncPayments();
+      })
+      .catch(() => {
+        // The button works without knowing.
+      });
+    return () => {
+      isMountedRef.current = false;
+      clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = undefined;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [addToInvoiceOpen, setAddToInvoiceOpen] = useState(false);
   const [invoiceIdInput, setInvoiceIdInput] = useState('');
