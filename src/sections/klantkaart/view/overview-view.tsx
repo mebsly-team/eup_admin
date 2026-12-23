@@ -162,6 +162,25 @@ export default function OverviewView() {
         lead="Kaarten voor zakelijke klanten, gekoppeld aan het bestaande klantnummer."
       />
 
+      <Stack direction="row" flexWrap="wrap" useFlexGap spacing={3} sx={{ mt: -1 }}>
+        {[
+          { label: 'Alle klanten', href: paths.dashboard.user.list },
+          { label: 'Nieuwe klant', href: paths.dashboard.user.new },
+          { label: 'Kaart openen voor klant', href: `${klantkaart.cards}?nieuw=1` },
+        ].map((link) => (
+          <Link
+            key={link.label}
+            component={RouterLink}
+            href={link.href}
+            variant="body2"
+            color="text.secondary"
+            underline="always"
+          >
+            {link.label}
+          </Link>
+        ))}
+      </Stack>
+
       <Typography variant="caption" sx={{ color: 'text.secondary', mt: -2 }}>
         {MODE_LABEL[summary.mode] ?? summary.mode}. Sites: {summary.sites.join(', ')}
       </Typography>

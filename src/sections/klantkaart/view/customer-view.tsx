@@ -248,6 +248,29 @@ function CustomerContent({ id }: { id: string }) {
               ['Btw-nummer', customer.vat],
             ]}
           />
+          <Stack direction="row" flexWrap="wrap" useFlexGap spacing={3}>
+            <Link
+              component={RouterLink}
+              href={paths.dashboard.user.edit(String(customer.id))}
+              variant="body2"
+              color="text.secondary"
+              underline="always"
+            >
+              Klantgegevens bewerken
+            </Link>
+            {/* The order list passes the search on unencoded, so skip characters that break it. */}
+            {customer.email && !/[&#+%]/.test(customer.email) && (
+              <Link
+                component={RouterLink}
+                href={`${paths.dashboard.order.root}?page=1&name=${encodeURIComponent(customer.email)}`}
+                variant="body2"
+                color="text.secondary"
+                underline="always"
+              >
+                Bestellingen van deze klant
+              </Link>
+            )}
+          </Stack>
         </Stack>
 
         <StatusTabs

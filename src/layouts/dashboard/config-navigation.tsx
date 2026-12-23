@@ -148,11 +148,34 @@ export function useNavData() {
             title: t('user'),
             path: paths.dashboard.user.list,
             icon: ICONS.user,
+            // Klantkaart lives under this item but outside the user paths.
+            activePaths: [paths.dashboard.klantkaart.root],
             children: [
               // { title: t('profile'), path: paths.dashboard.user.root },
               // { title: t('cards'), path: paths.dashboard.user.cards },
               { title: t('list'), path: paths.dashboard.user.list },
               { title: t('create'), path: paths.dashboard.user.new },
+              // Only while the backend feature is switched on
+              ...(klantkaartEnabled
+                ? [
+                    {
+                      title: 'Klantkaart',
+                      path: paths.dashboard.klantkaart.root,
+                      children: [
+                        { title: 'Overzicht', path: paths.dashboard.klantkaart.root },
+                        {
+                          title: 'Klantkaarten',
+                          path: paths.dashboard.klantkaart.cards,
+                          // A customer's card page belongs to this entry.
+                          activePaths: [`${paths.dashboard.klantkaart.root}/klant`],
+                        },
+                        { title: 'Omzet en korting', path: paths.dashboard.klantkaart.turnover },
+                        { title: 'Overeenkomsten', path: paths.dashboard.klantkaart.contracts },
+                        { title: 'Historie', path: paths.dashboard.klantkaart.audit },
+                      ],
+                    },
+                  ]
+                : []),
               // { title: t('edit'), path: paths.dashboard.user.demo.edit },
               // { title: t('account'), path: paths.dashboard.user.account },
             ],
@@ -250,19 +273,6 @@ export function useNavData() {
             path: paths.dashboard.kanban,
             icon: ICONS.kanban,
           },
-
-          // KLANTKAART, only while the backend feature is switched on
-          ...(klantkaartEnabled
-            ? [
-                {
-                  title: 'Klantkaart',
-                  path: paths.dashboard.klantkaart.root,
-                  icon: ICONS.banking,
-                  // Stays highlighted on the module's sub pages.
-                  deepMatch: true,
-                },
-              ]
-            : []),
         ],
       },
     ],

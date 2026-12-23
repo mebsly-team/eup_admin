@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box';
+import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableRow from '@mui/material/TableRow';
@@ -7,6 +8,9 @@ import TableCell from '@mui/material/TableCell';
 import Typography from '@mui/material/Typography';
 import TableContainer from '@mui/material/TableContainer';
 import LinearProgress from '@mui/material/LinearProgress';
+
+import { paths } from 'src/routes/paths';
+import { RouterLink } from 'src/routes/components';
 
 import Label from 'src/components/label';
 import Scrollbar from 'src/components/scrollbar';
@@ -69,7 +73,18 @@ function EventRow({ event }: { event: TurnoverEvent }) {
           {event.late && <Label color="warning">Late correctie</Label>}
         </Stack>
       </TableCell>
-      <TableCell>{event.order && orderLabel(event.order)}</TableCell>
+      <TableCell>
+        {event.order && (
+          <Link
+            component={RouterLink}
+            href={paths.dashboard.order.details(String(event.order.id))}
+            color="inherit"
+            underline="always"
+          >
+            {orderLabel(event.order)}
+          </Link>
+        )}
+      </TableCell>
       <TableCell>{event.order && <PaidLabel paid={event.order.is_paid} />}</TableCell>
       <TableCell sx={{ whiteSpace: 'nowrap' }}>
         {event.cycle.year} / {event.cycle.number}

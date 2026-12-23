@@ -14,6 +14,7 @@ import { Divider, FormControl, InputLabel, MenuItem, Select, TextField, Typograp
 
 import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
+import { RouterLink } from 'src/routes/components';
 
 import axiosInstance from 'src/utils/axios';
 
@@ -47,6 +48,8 @@ import { MAP_USER_COLORS } from 'src/constants/colors';
 import { useAuthContext } from 'src/auth/hooks';
 import { useBoolean } from 'src/hooks/use-boolean';
 import { ConfirmDialog } from 'src/components/custom-dialog';
+
+import { useKlantkaartEnabled } from 'src/sections/klantkaart/use-klantkaart-enabled';
 
 // The dashboard header is fixed: one bar on small screens, two from lg up.
 // Only from md up: the card is not sticky below that and `top` would shift it.
@@ -95,6 +98,7 @@ export default function UserNewEditForm({ currentUser }: Props) {
   );
   const { enqueueSnackbar } = useSnackbar();
   const { user } = useAuthContext();
+  const klantkaartEnabled = useKlantkaartEnabled();
 
   const [openAddressForm, setOpenAddressForm] = useState(false);
   const [editingIndex, setEditingIndex] = useState(null);
@@ -811,6 +815,20 @@ export default function UserNewEditForm({ currentUser }: Props) {
           </Typography>
         </Box>
 
+        {/* Follows the saved type, not the unsaved form value. */}
+        {klantkaartEnabled &&
+          currentUser &&
+          !['particular', 'admin'].includes(currentUser.type || 'particular') && (
+            <Button
+              component={RouterLink}
+              href={paths.dashboard.klantkaart.customer(currentUser.id)}
+              size="small"
+              variant="outlined"
+              color="inherit"
+            >
+              Klantkaart
+            </Button>
+          )}
         {currentUser && (
           <Button
             type="button"

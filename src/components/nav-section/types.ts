@@ -30,7 +30,8 @@ export type NavItemBaseProps = {
   disabled?: boolean;
   roles?: string[];
   children?: any;
-  deepMatch?: boolean;
+  // Extra path prefixes that also mark this item as active.
+  activePaths?: string[];
 };
 
 export type NavItemProps = ListItemButtonProps &

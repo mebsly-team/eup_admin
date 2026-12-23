@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import Box from '@mui/material/Box';
@@ -59,6 +59,9 @@ export default function CardsView() {
   const [params, setParams] = useSearchParams();
   const [change, setChange] = useState<StatusChange | null>(null);
   const [opening, setOpening] = useState(false);
+  const opened = useRef(false);
+  // `?nieuw=1` opens the dialog from a link elsewhere.
+  const linked = params.get('nieuw') === '1';
 
   const status = params.get('status') || 'all';
   const search = params.get('search') || '';
@@ -87,6 +90,12 @@ export default function CardsView() {
   const refresh = () => {
     reload();
     reloadSummary();
+  };
+
+  const closeOpenDialog = () => {
+    setOpening(false);
+    // After a successful opening we are already leaving this page.
+    if (linked && !opened.current) update({ nieuw: '' });
   };
 
   const action = (
@@ -257,10 +266,16 @@ export default function CardsView() {
 
       {change && <CardStatusDialog {...change} onClose={() => setChange(null)} onDone={refresh} />}
 
-      {opening && (
+      {(opening || linked) && (
         <OpenCardDialog
-          onClose={() => setOpening(false)}
-          onDone={(id) => router.push(paths.dashboard.klantkaart.customer(id))}
+          onClose={closeOpenDialog}
+          onDone={(id) => {
+            opened.current = true;
+            const href = paths.dashboard.klantkaart.customer(id);
+            // Replacing drops `?nieuw=1`, so going back does not reopen the dialog.
+            if (linked) router.replace(href);
+            else router.push(href);
+          }}
         />
       )}
     </>

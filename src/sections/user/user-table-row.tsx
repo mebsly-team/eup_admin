@@ -29,6 +29,8 @@ import Iconify from 'src/components/iconify';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 import CustomPopover, { usePopover } from 'src/components/custom-popover';
 
+import { useKlantkaartEnabled } from 'src/sections/klantkaart/use-klantkaart-enabled';
+
 import { IUserItem } from 'src/types/user';
 
 import { ColorDot } from './user-table-toolbar';
@@ -91,6 +93,8 @@ export default function UserTableRow({
 
   const confirm = useBoolean();
   const popover = usePopover();
+  const klantkaartEnabled = useKlantkaartEnabled();
+  const isBusiness = !['particular', 'admin'].includes(type || 'particular');
 
   const handleActiveSwitchChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!canToggle) return;
@@ -264,6 +268,12 @@ export default function UserTableRow({
           <Iconify icon="solar:pen-bold" />
           {t('view_edit')}
         </MenuItem>
+        {klantkaartEnabled && isBusiness && (
+          <MenuItem component={RouterLink} href={paths.dashboard.klantkaart.customer(id)}>
+            <Iconify icon="solar:card-bold" />
+            Klantkaart
+          </MenuItem>
+        )}
         <MenuItem
           onClick={() => {
             confirm.onTrue();

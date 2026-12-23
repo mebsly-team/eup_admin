@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import Box from '@mui/material/Box';
+import Link from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
 import Table from '@mui/material/Table';
 import Button from '@mui/material/Button';
@@ -16,6 +17,9 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import TableContainer from '@mui/material/TableContainer';
 import FormControlLabel from '@mui/material/FormControlLabel';
+
+import { paths } from 'src/routes/paths';
+import { RouterLink } from 'src/routes/components';
 
 import { useSnackbar } from 'src/components/snackbar';
 
@@ -187,7 +191,20 @@ export default function RedeemDialog({
                     {invoices.map((event) => (
                       <TableRow key={event.id}>
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>{nlDate(event.date)}</TableCell>
-                        <TableCell>{event.order && orderLabel(event.order)}</TableCell>
+                        <TableCell>
+                          {event.order && (
+                            <Link
+                              component={RouterLink}
+                              href={paths.dashboard.order.details(String(event.order.id))}
+                              target="_blank"
+                              rel="noopener"
+                              color="inherit"
+                              underline="always"
+                            >
+                              {orderLabel(event.order)}
+                            </Link>
+                          )}
+                        </TableCell>
                         <TableCell align="right" sx={amountSx}>
                           {euro(event.amount_cents)}
                         </TableCell>
