@@ -1,0 +1,79 @@
+import axiosInstance from 'src/utils/axios';
+
+import {
+  Page,
+  Summary,
+  Contract,
+  CardPage,
+  Template,
+  AuditEntry,
+  CardStatus,
+  ContractPage,
+  CustomerMatch,
+  CustomerDetail,
+} from './types';
+
+// ----------------------------------------------------------------------
+
+// The base URL of axiosInstance already ends in /api.
+const ROOT = '/klantkaart/admin';
+
+type Query = Record<string, string | number | undefined>;
+
+const get = async <T>(url: string, params?: Query): Promise<T> =>
+  (await axiosInstance.get(`${ROOT}${url}`, { params })).data;
+
+const post = async <T>(url: string, body: object): Promise<T> =>
+  (await axiosInstance.post(`${ROOT}${url}`, body)).data;
+
+/** Returns null when the feature is switched off (404). */
+export async function fetchSummary(): Promise<Summary | null> {
+  const response = await axiosInstance.get(`${ROOT}/summary/`, {
+    validateStatus: (status) => status === 200 || status === 404,
+  });
+  return response.status === 404 ? null : response.data;
+}
+
+export const fetchCards = (params: Query) => get<CardPage>('/cards/', params);
+
+export const searchCustomers = async (search: string) =>
+  (await get<{ results: CustomerMatch[] }>('/customers/', { search })).results;
+
+export const fetchCustomer = (id: string | number) => get<CustomerDetail>(`/customers/${id}/`);
+
+export const setCardStatus = (userId: number, status: CardStatus, reason?: string) =>
+  post<CustomerDetail>(`/customers/${userId}/card-status/`, { status, reason });
+
+export const addNote = (userId: number, text: string) =>
+  post<CustomerDetail>(`/customers/${userId}/notes/`, { text });
+
+export const fetchContracts = (params: Query) => get<ContractPage>('/contracts/', params);
+
+export const fetchContract = (id: number) => get<Contract>(`/contracts/${id}/`);
+
+export const signPhysical = (
+  id: number,
+  body: { signer_name: string; signed_on: string; filed_at: string }
+) => post<Contract>(`/contracts/${id}/sign-physical/`, body);
+
+export const sendNewVersion = (id: number, reason: string) =>
+  post<Contract>(`/contracts/${id}/new-version/`, { reason });
+
+export const fetchTemplates = async () =>
+  (await get<{ results: Template[] }>('/templates/')).results;
+
+export const createTemplate = (body: { title: string; body: string }) =>
+  post<Template>('/templates/', body);
+
+export const fetchAudit = (params: Query) => get<Page<AuditEntry>>('/audit/', params);
+
+// ----------------------------------------------------------------------
+
+export function errorMessage(error: unknown): string {
+  const message = (error as { error?: unknown } | null)?.error;
+  return typeof message === 'string' ? message : 'Er ging iets mis. Probeer het opnieuw.';
+}
+
+export function errorField(error: unknown): string | null {
+  return (error as { field?: string | null } | null)?.field ?? null;
+}

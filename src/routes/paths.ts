@@ -78,6 +78,13 @@ export const paths = {
     root: ROOTS.DASHBOARD,
     // root: `${ROOTS.DASHBOARD}/product`,
     metrics: `${ROOTS.DASHBOARD}/metrics`,
+    klantkaart: {
+      root: `${ROOTS.DASHBOARD}/klantkaart`,
+      cards: `${ROOTS.DASHBOARD}/klantkaart/kaarten`,
+      customer: (id: number | string) => `${ROOTS.DASHBOARD}/klantkaart/klant/${id}`,
+      contracts: `${ROOTS.DASHBOARD}/klantkaart/overeenkomsten`,
+      audit: `${ROOTS.DASHBOARD}/klantkaart/historie`,
+    },
     blank: `${ROOTS.DASHBOARD}/blank`,
     kanban: `${ROOTS.DASHBOARD}/kanban`,
     calendar: `${ROOTS.DASHBOARD}/calendar`,

@@ -6,6 +6,8 @@ import { useTranslate } from 'src/locales';
 
 import SvgColor from 'src/components/svg-color';
 
+import { useKlantkaartEnabled } from 'src/sections/klantkaart/use-klantkaart-enabled';
+
 // ----------------------------------------------------------------------
 
 const icon = (name: string) => (
@@ -47,6 +49,7 @@ const ICONS = {
 
 export function useNavData() {
   const { t } = useTranslate();
+  const klantkaartEnabled = useKlantkaartEnabled();
 
   const data = useMemo(
     () => [
@@ -247,10 +250,23 @@ export function useNavData() {
             path: paths.dashboard.kanban,
             icon: ICONS.kanban,
           },
+
+          // KLANTKAART, only while the backend feature is switched on
+          ...(klantkaartEnabled
+            ? [
+                {
+                  title: 'Klantkaart',
+                  path: paths.dashboard.klantkaart.root,
+                  icon: ICONS.banking,
+                  // Stays highlighted on the module's sub pages.
+                  deepMatch: true,
+                },
+              ]
+            : []),
         ],
       },
     ],
-    [t]
+    [t, klantkaartEnabled]
   );
 
   return data;
