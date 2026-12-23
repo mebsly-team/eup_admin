@@ -5,7 +5,14 @@ import { format, parseISO } from 'date-fns';
 
 import { LabelColor } from 'src/components/label';
 
-import { ActorRole, CardStatus, ContractState, ContractStatus } from './types';
+import {
+  ActorRole,
+  CardStatus,
+  TemplateKind,
+  ContractState,
+  ContractStatus,
+  SubscriptionPaymentStatus,
+} from './types';
 
 // ----------------------------------------------------------------------
 
@@ -32,6 +39,22 @@ export const CONTRACT_STATE: Record<ContractState, string> = {
   signed: 'Akkoord gegeven',
   awaiting: 'Wacht op akkoord',
   none: 'Geen',
+};
+
+export const TEMPLATE_KIND: Record<TemplateKind, string> = {
+  klantkaart: 'Klantkaart-overeenkomst',
+  verzendabonnement: 'Voorwaarden verzendabonnement',
+};
+
+export const PAYMENT_COLOR: Record<SubscriptionPaymentStatus, LabelColor> = {
+  created: 'warning',
+  open: 'warning',
+  pending: 'warning',
+  authorized: 'warning',
+  paid: 'success',
+  failed: 'default',
+  canceled: 'default',
+  expired: 'default',
 };
 
 export const METHOD_LABEL = { digital: 'Online', physical: 'Op papier' } as const;

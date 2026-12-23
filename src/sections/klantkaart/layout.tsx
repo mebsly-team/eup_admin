@@ -42,6 +42,11 @@ function ModuleNav({ summary }: { summary: Summary }) {
       count: summary.thresholds_reached,
     },
     {
+      label: 'Verzendabonnementen',
+      href: klantkaart.subscriptions,
+      active: path === klantkaart.subscriptions,
+    },
+    {
       label: 'Overeenkomsten',
       href: klantkaart.contracts,
       active: path === klantkaart.contracts,

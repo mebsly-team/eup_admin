@@ -84,6 +84,7 @@ export const paths = {
       customer: (id: number | string) => `${ROOTS.DASHBOARD}/klantkaart/klant/${id}`,
       turnover: `${ROOTS.DASHBOARD}/klantkaart/omzet`,
       contracts: `${ROOTS.DASHBOARD}/klantkaart/overeenkomsten`,
+      subscriptions: `${ROOTS.DASHBOARD}/klantkaart/abonnementen`,
       audit: `${ROOTS.DASHBOARD}/klantkaart/historie`,
     },
     blank: `${ROOTS.DASHBOARD}/blank`,

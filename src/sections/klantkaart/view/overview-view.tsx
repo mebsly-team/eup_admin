@@ -167,6 +167,7 @@ export default function OverviewView() {
           { label: 'Alle klanten', href: paths.dashboard.user.list },
           { label: 'Nieuwe klant', href: paths.dashboard.user.new },
           { label: 'Kaart openen voor klant', href: `${klantkaart.cards}?nieuw=1` },
+          { label: 'Verzendabonnementen', href: klantkaart.subscriptions },
         ].map((link) => (
           <Link
             key={link.label}

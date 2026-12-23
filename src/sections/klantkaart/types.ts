@@ -28,9 +28,11 @@ export type Card = {
   allowed: CardStatus[];
 };
 
+export type TemplateKind = 'klantkaart' | 'verzendabonnement';
+
 export type Contract = {
   id: number;
-  kind: string;
+  kind: TemplateKind;
   title: string;
   version: number;
   status: ContractStatus;
@@ -48,7 +50,7 @@ export type Contract = {
 
 export type Template = {
   id: number;
-  kind: string;
+  kind: TemplateKind;
   version: number;
   title: string;
   body: string;
@@ -201,5 +203,74 @@ export type CustomerDetail = {
 };
 
 export type CustomerMatch = Customer & { has_card: boolean };
+
+export type SubscriptionStatus = 'running' | 'ended';
+
+export type SubscriptionPaymentStatus =
+  | 'created'
+  | 'open'
+  | 'pending'
+  | 'authorized'
+  | 'paid'
+  | 'failed'
+  | 'canceled'
+  | 'expired';
+
+export type SubscriptionPeriod = {
+  id: number;
+  plan: string;
+  shipments: number;
+  taken: number;
+  remaining: number;
+  starts_at: string;
+  ends_at: string;
+  customer: CustomerRef & { email: string };
+  payment: {
+    id: number;
+    mollie_payment_id: string;
+    amount_incl_cents: number;
+    amount_excl_cents: number;
+    paid_at: string | null;
+  };
+};
+
+export type SubscriptionPlan = {
+  code: string;
+  shipments: number;
+  price_excl_cents: number;
+  price_incl_cents: number;
+};
+
+export type ShippingRightUse = {
+  date: string;
+  status: 'reserved' | 'used';
+  status_label: string;
+  customer: CustomerRef;
+  /** null while the payment of the order is still under way. */
+  order_id: number | null;
+  waived_fee_cents: number;
+  /** Decimal as a string, e.g. "3.500". */
+  weight_kg: string;
+};
+
+export type SubscriptionPayment = {
+  id: number;
+  created_at: string;
+  customer: CustomerRef;
+  shipments: number;
+  amount_incl_cents: number;
+  status: SubscriptionPaymentStatus;
+  status_label: string;
+  mollie_payment_id: string;
+};
+
+export type SubscriptionOverview = Page<SubscriptionPeriod> & {
+  counts: Record<SubscriptionStatus | 'all', number>;
+  plans: SubscriptionPlan[];
+  /** Whether there are terms a customer can accept. */
+  terms: boolean;
+  uses: ShippingRightUse[];
+  payments: SubscriptionPayment[];
+};
 
 export type ApiError = { error: string; field: string | null };

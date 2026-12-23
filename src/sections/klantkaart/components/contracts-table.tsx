@@ -19,7 +19,7 @@ import { TableHeadCustom } from 'src/components/table';
 
 import { EmptyState } from './states';
 import { Contract, CustomerRef } from '../types';
-import { nlDate, nlDateTime, METHOD_LABEL, CONTRACT_STATUS } from '../constants';
+import { nlDate, nlDateTime, METHOD_LABEL, TEMPLATE_KIND, CONTRACT_STATUS } from '../constants';
 import {
   EvidenceDialog,
   NewVersionDialog,
@@ -94,7 +94,9 @@ export default function ContractsTable({
                 <TableRow key={row.id} hover>
                   <TableCell>
                     <Box sx={{ typography: 'subtitle2' }}>{row.title}</Box>
-                    <Box sx={{ typography: 'caption', ...muted }}>Nr. {row.id}</Box>
+                    <Box sx={{ typography: 'caption', ...muted }}>
+                      Nr. {row.id}, {TEMPLATE_KIND[row.kind]}
+                    </Box>
                   </TableCell>
                   {!customer && (
                     <TableCell>
@@ -138,7 +140,9 @@ export default function ContractsTable({
                         action('evidence', row, 'Bewijs')}
                       {row.status === 'awaiting' &&
                         action('sign', row, 'Akkoord op papier vastleggen')}
-                      {row.status === 'signed' &&
+                      {/* The backend refuses a new version of subscription terms. */}
+                      {row.kind !== 'verzendabonnement' &&
+                        row.status === 'signed' &&
                         (latestVersion ?? 0) > row.version &&
                         !row.replacement_pending &&
                         action('version', row, 'Nieuwe versie')}

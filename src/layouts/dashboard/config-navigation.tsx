@@ -170,6 +170,10 @@ export function useNavData() {
                           activePaths: [`${paths.dashboard.klantkaart.root}/klant`],
                         },
                         { title: 'Omzet en korting', path: paths.dashboard.klantkaart.turnover },
+                        {
+                          title: 'Verzendabonnementen',
+                          path: paths.dashboard.klantkaart.subscriptions,
+                        },
                         { title: 'Overeenkomsten', path: paths.dashboard.klantkaart.contracts },
                         { title: 'Historie', path: paths.dashboard.klantkaart.audit },
                       ],

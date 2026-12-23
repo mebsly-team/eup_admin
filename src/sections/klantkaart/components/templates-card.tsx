@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
+import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import Button from '@mui/material/Button';
 import TableRow from '@mui/material/TableRow';
@@ -17,13 +18,13 @@ import Scrollbar from 'src/components/scrollbar';
 import { useSnackbar } from 'src/components/snackbar';
 import { TableHeadCustom } from 'src/components/table';
 
-import { Template } from '../types';
 import { useLoad } from '../use-load';
 import FormDialog from './form-dialog';
-import { nlDateTime } from '../constants';
 import { TextDialog } from './contract-dialogs';
 import { DataState, EmptyState } from './states';
+import { Template, TemplateKind } from '../types';
 import { createTemplate, fetchTemplates } from '../api';
+import { nlDateTime, TEMPLATE_KIND } from '../constants';
 
 // ----------------------------------------------------------------------
 
@@ -35,14 +36,43 @@ const HEAD = [
   { id: 'actions', label: '', width: 90 },
 ];
 
-function NewTemplateDialog({ onClose, onDone }: { onClose: VoidFunction; onDone: VoidFunction }) {
+const KINDS: TemplateKind[] = ['klantkaart', 'verzendabonnement'];
+
+const KIND_TEXT: Record<
+  TemplateKind,
+  { saved: string; explanation: string; emptyTitle: string; emptyText: string }
+> = {
+  klantkaart: {
+    saved: 'overeenkomst',
+    explanation:
+      'Een bestaande versie wordt nooit gewijzigd. Klanten die al akkoord hebben gegeven, houden hun versie tot ze akkoord geven op een nieuwe.',
+    emptyTitle: 'Nog geen tekst van de overeenkomst',
+    emptyText:
+      'De eigenaar moet eerst de tekst van de overeenkomst toevoegen. Zonder tekst krijgt een aanvrager niets om akkoord op te geven.',
+  },
+  verzendabonnement: {
+    saved: 'voorwaarden',
+    explanation:
+      'Een bestaande versie wordt nooit gewijzigd. Een klant gaat akkoord met de versie die geldt op het moment van betalen.',
+    emptyTitle: 'Nog geen voorwaarden voor het verzendabonnement',
+    emptyText: 'Zonder voorwaarden kan niemand een abonnement bestellen.',
+  },
+};
+
+type DialogProps = {
+  kind: TemplateKind;
+  onClose: VoidFunction;
+  onDone: VoidFunction;
+};
+
+function NewTemplateDialog({ kind, onClose, onDone }: DialogProps) {
   const { enqueueSnackbar } = useSnackbar();
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
 
   const handleSubmit = async () => {
-    const template = await createTemplate({ title, body });
-    enqueueSnackbar(`Versie ${template.version} van de overeenkomst opgeslagen`);
+    const template = await createTemplate({ kind, title, body });
+    enqueueSnackbar(`Versie ${template.version} van de ${KIND_TEXT[kind].saved} opgeslagen`);
     onDone();
   };
 
@@ -57,8 +87,7 @@ function NewTemplateDialog({ onClose, onDone }: { onClose: VoidFunction; onDone:
       {(invalidField) => (
         <>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Een bestaande versie wordt nooit gewijzigd. Klanten die al akkoord hebben gegeven,
-            houden hun versie tot ze akkoord geven op een nieuwe.
+            {KIND_TEXT[kind].explanation}
           </Typography>
           <TextField
             autoFocus
@@ -87,79 +116,112 @@ function NewTemplateDialog({ onClose, onDone }: { onClose: VoidFunction; onDone:
 
 // ----------------------------------------------------------------------
 
+type GroupProps = {
+  kind: TemplateKind;
+  templates: Template[];
+  onCreate: VoidFunction;
+  onView: (template: Template) => void;
+};
+
+/** The versions of one kind of text; every kind numbers its versions on its own. */
+function TemplateGroup({ kind, templates, onCreate, onView }: GroupProps) {
+  const current = Math.max(0, ...templates.map((template) => template.version));
+
+  return (
+    <Box component="section" sx={{ borderTop: 1, borderColor: 'divider' }}>
+      <Stack
+        direction="row"
+        flexWrap="wrap"
+        useFlexGap
+        spacing={1}
+        alignItems="center"
+        justifyContent="space-between"
+        sx={{ px: 3, py: 2 }}
+      >
+        <Typography variant="subtitle1" component="h3">
+          {TEMPLATE_KIND[kind]}
+        </Typography>
+        <Button variant="contained" onClick={onCreate}>
+          Nieuwe versie maken
+        </Button>
+      </Stack>
+
+      {templates.length ? (
+        <TableContainer sx={{ overflow: 'unset' }}>
+          <Scrollbar>
+            <Table sx={{ minWidth: 640 }}>
+              <TableHeadCustom headLabel={HEAD} />
+              <TableBody>
+                {templates.map((template) => (
+                  <TableRow key={template.id} hover>
+                    <TableCell>
+                      <Box component="span" sx={{ mr: 1 }}>
+                        {template.version}
+                      </Box>
+                      {template.version === current && (
+                        <Label color="primary">Huidige versie</Label>
+                      )}
+                    </TableCell>
+                    <TableCell>{template.title}</TableCell>
+                    <TableCell>
+                      <div>{nlDateTime(template.created_at)}</div>
+                      <Box sx={{ typography: 'caption', color: 'text.secondary' }}>
+                        {template.created_by}
+                      </Box>
+                    </TableCell>
+                    <TableCell align="right">{template.contracts}</TableCell>
+                    <TableCell>
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        color="inherit"
+                        onClick={() => onView(template)}
+                      >
+                        Tekst
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Scrollbar>
+        </TableContainer>
+      ) : (
+        <EmptyState title={KIND_TEXT[kind].emptyTitle} text={KIND_TEXT[kind].emptyText} />
+      )}
+    </Box>
+  );
+}
+
+// ----------------------------------------------------------------------
+
 export default function TemplatesCard({ onChanged }: { onChanged: VoidFunction }) {
   const { data, error, loading, reload } = useLoad('templates', fetchTemplates);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState<TemplateKind | null>(null);
   const [viewing, setViewing] = useState<Template | null>(null);
-
-  const current = data?.length ? Math.max(...data.map((template) => template.version)) : 0;
 
   return (
     <Card>
-      <CardHeader
-        title="Tekst van de overeenkomst"
-        action={
-          <Button variant="contained" onClick={() => setCreating(true)}>
-            Nieuwe versie maken
-          </Button>
-        }
-        sx={{ pb: 2, flexWrap: 'wrap', gap: 1 }}
-      />
+      <CardHeader title="Tekst van de overeenkomst" sx={{ pb: 2 }} />
 
       <DataState data={data} error={error} loading={loading} onRetry={reload}>
         {(templates) =>
-          templates.length ? (
-            <TableContainer sx={{ overflow: 'unset' }}>
-              <Scrollbar>
-                <Table sx={{ minWidth: 640 }}>
-                  <TableHeadCustom headLabel={HEAD} />
-                  <TableBody>
-                    {templates.map((template) => (
-                      <TableRow key={template.id} hover>
-                        <TableCell>
-                          <Box component="span" sx={{ mr: 1 }}>
-                            {template.version}
-                          </Box>
-                          {template.version === current && (
-                            <Label color="primary">Huidige versie</Label>
-                          )}
-                        </TableCell>
-                        <TableCell>{template.title}</TableCell>
-                        <TableCell>
-                          <div>{nlDateTime(template.created_at)}</div>
-                          <Box sx={{ typography: 'caption', color: 'text.secondary' }}>
-                            {template.created_by}
-                          </Box>
-                        </TableCell>
-                        <TableCell align="right">{template.contracts}</TableCell>
-                        <TableCell>
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            color="inherit"
-                            onClick={() => setViewing(template)}
-                          >
-                            Tekst
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </Scrollbar>
-            </TableContainer>
-          ) : (
-            <EmptyState
-              title="Nog geen tekst van de overeenkomst"
-              text="De eigenaar moet eerst de tekst van de overeenkomst toevoegen. Zonder tekst krijgt een aanvrager niets om akkoord op te geven."
+          KINDS.map((kind) => (
+            <TemplateGroup
+              key={kind}
+              kind={kind}
+              templates={templates.filter((template) => template.kind === kind)}
+              onCreate={() => setCreating(kind)}
+              onView={setViewing}
             />
-          )
+          ))
         }
       </DataState>
 
       {creating && (
         <NewTemplateDialog
-          onClose={() => setCreating(false)}
+          kind={creating}
+          onClose={() => setCreating(null)}
           onDone={() => {
             reload();
             onChanged();

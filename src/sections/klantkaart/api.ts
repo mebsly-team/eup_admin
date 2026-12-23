@@ -9,9 +9,11 @@ import {
   AuditEntry,
   CardStatus,
   ContractPage,
+  TemplateKind,
   CustomerMatch,
   CustomerDetail,
   TurnoverOverview,
+  SubscriptionOverview,
 } from './types';
 
 // ----------------------------------------------------------------------
@@ -72,8 +74,11 @@ export const sendNewVersion = (id: number, reason: string) =>
 export const fetchTemplates = async () =>
   (await get<{ results: Template[] }>('/templates/')).results;
 
-export const createTemplate = (body: { title: string; body: string }) =>
+export const createTemplate = (body: { kind: TemplateKind; title: string; body: string }) =>
   post<Template>('/templates/', body);
+
+export const fetchSubscriptions = (params: Query) =>
+  get<SubscriptionOverview>('/subscriptions/', params);
 
 export const fetchAudit = (params: Query) => get<Page<AuditEntry>>('/audit/', params);
 

@@ -262,7 +262,9 @@ function CustomerContent({ id }: { id: string }) {
             {customer.email && !/[&#+%]/.test(customer.email) && (
               <Link
                 component={RouterLink}
-                href={`${paths.dashboard.order.root}?page=1&name=${encodeURIComponent(customer.email)}`}
+                href={`${paths.dashboard.order.root}?page=1&name=${encodeURIComponent(
+                  customer.email
+                )}`}
                 variant="body2"
                 color="text.secondary"
                 underline="always"
@@ -323,7 +325,9 @@ function CustomerContent({ id }: { id: string }) {
           customer={customer}
           card={card}
           next={next}
-          agreementSigned={contracts.some((contract) => contract.status === 'signed')}
+          agreementSigned={contracts.some(
+            (contract) => contract.kind === 'klantkaart' && contract.status === 'signed'
+          )}
           onClose={() => setNext(null)}
           onDone={refresh}
         />
