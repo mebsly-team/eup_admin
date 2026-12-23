@@ -47,7 +47,7 @@ export default function ContractsView() {
     <>
       <PageHead
         title="Overeenkomsten"
-        lead="Op papier of digitaal getekend. Een getekende overeenkomst blijft ongewijzigd, aanpassen kan alleen met een nieuwe versie."
+        lead="Akkoord gegeven via het account of vastgelegd op papier. Een overeenkomst waarop akkoord is gegeven blijft ongewijzigd, aanpassen kan alleen met een nieuwe versie."
       />
 
       <Card>

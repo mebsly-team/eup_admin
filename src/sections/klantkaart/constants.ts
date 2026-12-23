@@ -22,19 +22,19 @@ export const CARD_STATUS: Record<CardStatus, { label: string; color: LabelColor 
 };
 
 export const CONTRACT_STATUS: Record<ContractStatus, { label: string; color: LabelColor }> = {
-  awaiting: { label: 'Wacht op handtekening', color: 'warning' },
-  signed: { label: 'Getekend', color: 'success' },
+  awaiting: { label: 'Wacht op akkoord', color: 'warning' },
+  signed: { label: 'Akkoord gegeven', color: 'success' },
   replaced: { label: 'Vervangen', color: 'default' },
   withdrawn: { label: 'Vervallen', color: 'default' },
 };
 
 export const CONTRACT_STATE: Record<ContractState, string> = {
-  signed: 'Getekend',
-  awaiting: 'Wacht op handtekening',
+  signed: 'Akkoord gegeven',
+  awaiting: 'Wacht op akkoord',
   none: 'Geen',
 };
 
-export const METHOD_LABEL = { digital: 'Digitaal', physical: 'Op papier' } as const;
+export const METHOD_LABEL = { digital: 'Online', physical: 'Op papier' } as const;
 
 export const ROLE: Record<ActorRole, { label: string; color: LabelColor }> = {
   admin: { label: 'Beheerder', color: 'primary' },
@@ -62,3 +62,22 @@ export const nlDate = (value?: string | null) => (value ? dutch(value, 'd MMM yy
 /** 23 dec 2026, 14:05 */
 export const nlDateTime = (value?: string | null) =>
   value ? dutch(value, 'd MMM yyyy, HH:mm') : '';
+
+// ----------------------------------------------------------------------
+
+const EURO = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' });
+const EURO_WHOLE = new Intl.NumberFormat('nl-NL', {
+  style: 'currency',
+  currency: 'EUR',
+  maximumFractionDigits: 0,
+});
+
+/** Cents to "€ 27.000,00"; `short` leaves out ",00" for round amounts like the threshold. */
+export const euro = (cents: number, short = false) =>
+  (short && cents % 100 === 0 ? EURO_WHOLE : EURO).format(cents / 100);
+
+/** "7.5" -> "7,5%" */
+export const percent = (rate: string) => `${rate.replace('.', ',')}%`;
+
+export const orderLabel = (order: { id: number; invoice_number: string }) =>
+  order.invoice_number || `Bestelling ${order.id}`;

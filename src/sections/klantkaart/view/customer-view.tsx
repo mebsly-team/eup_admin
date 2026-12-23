@@ -25,11 +25,13 @@ import PageHead from '../components/page-head';
 import AuditTable from '../components/audit-table';
 import StatusTabs from '../components/status-tabs';
 import { CardStatus, CustomerDetail } from '../types';
+import RedeemDialog from '../components/redeem-dialog';
 import ContractsTable from '../components/contracts-table';
 import OpenCardDialog from '../components/open-card-dialog';
 import { DataState, EmptyState } from '../components/states';
 import { addNote, errorMessage, fetchCustomer } from '../api';
 import CardStatusDialog from '../components/card-status-dialog';
+import CustomerTurnoverTab from '../components/customer-turnover';
 import { nlDate, nlDateTime, CARD_STATUS, CUSTOMER_TYPE } from '../constants';
 
 // ----------------------------------------------------------------------
@@ -138,9 +140,10 @@ function CustomerContent({ id }: { id: string }) {
   const [params, setParams] = useSearchParams();
   const [next, setNext] = useState<CardStatus | null>(null);
   const [opening, setOpening] = useState(false);
+  const [redeeming, setRedeeming] = useState<number | null>(null);
   const { data, error, loading, reload } = useLoad(`customer-${id}`, () => fetchCustomer(id));
 
-  const tab = params.get('tab') || 'overzicht';
+  const requestedTab = params.get('tab') || 'overzicht';
 
   const refresh = () => {
     reload();
@@ -169,8 +172,12 @@ function CustomerContent({ id }: { id: string }) {
     );
   }
 
-  const { customer, card, contracts } = data;
+  const { customer, card, contracts, turnover } = data;
   const allowed = card?.allowed ?? [];
+  const tab = requestedTab === 'omzet' && !turnover ? 'overzicht' : requestedTab;
+  // Cycles come newest first, so the current year wins over an older open one.
+  const reachedCycle =
+    card?.status === 'active' ? turnover?.cycles.find((cycle) => cycle.reached) : undefined;
 
   const actionButton = (
     status: CardStatus,
@@ -185,6 +192,11 @@ function CustomerContent({ id }: { id: string }) {
 
   const actions = (
     <>
+      {reachedCycle && (
+        <Button variant="contained" onClick={() => setRedeeming(reachedCycle.id)}>
+          Korting toekennen
+        </Button>
+      )}
       {card?.status === 'pending' && (
         <>
           {allowed.includes('active') &&
@@ -245,6 +257,7 @@ function CustomerContent({ id }: { id: string }) {
           }}
           tabs={[
             { value: 'overzicht', label: 'Overzicht' },
+            ...(turnover ? [{ value: 'omzet', label: 'Omzet en korting' }] : []),
             { value: 'overeenkomsten', label: 'Overeenkomsten', count: contracts.length },
             { value: 'notities', label: 'Interne notities', count: data.notes.length },
             { value: 'historie', label: 'Historie', count: data.audit.length },
@@ -253,6 +266,7 @@ function CustomerContent({ id }: { id: string }) {
 
         <Box sx={{ height: 4 }} />
 
+        {tab === 'omzet' && turnover && <CustomerTurnoverTab turnover={turnover} />}
         {tab === 'overeenkomsten' && (
           <ContractsTable
             contracts={contracts}
@@ -272,7 +286,7 @@ function CustomerContent({ id }: { id: string }) {
               text="Wijzigingen bij deze klant verschijnen hier."
             />
           ))}
-        {!['overeenkomsten', 'notities', 'historie'].includes(tab) && (
+        {!['omzet', 'overeenkomsten', 'notities', 'historie'].includes(tab) && (
           <CardOverview detail={data} />
         )}
       </Card>
@@ -284,6 +298,16 @@ function CustomerContent({ id }: { id: string }) {
           next={next}
           agreementSigned={contracts.some((contract) => contract.status === 'signed')}
           onClose={() => setNext(null)}
+          onDone={refresh}
+        />
+      )}
+
+      {redeeming !== null && turnover && (
+        <RedeemDialog
+          customer={customer}
+          turnover={turnover}
+          cycleId={redeeming}
+          onClose={() => setRedeeming(null)}
           onDone={refresh}
         />
       )}

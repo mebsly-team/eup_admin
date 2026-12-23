@@ -14,7 +14,7 @@ import { useKlantkaart } from '../context';
 import PageHead from '../components/page-head';
 import { QueueItem, AuditEntry } from '../types';
 import { EmptyState } from '../components/states';
-import { nlDate, nlDateTime } from '../constants';
+import { euro, nlDate, nlDateTime } from '../constants';
 
 // ----------------------------------------------------------------------
 
@@ -43,13 +43,36 @@ function CustomerLink({ id, name }: { id: number; name: string }) {
   );
 }
 
+function queueContent(item: QueueItem) {
+  const href = paths.dashboard.klantkaart.customer(item.customer.id);
+
+  if (item.kind === 'threshold') {
+    return {
+      href: `${href}?tab=omzet`,
+      button: 'Korting toekennen',
+      text: `Drempel bereikt. Saldo ${euro(item.balance_cents)}, ${euro(
+        item.carry_cents
+      )} gaat mee naar de volgende cyclus.`,
+    };
+  }
+  if (item.kind === 'card') {
+    return {
+      href,
+      button: 'Beoordelen',
+      text: `Aangevraagd op ${nlDate(item.since)}. ${
+        item.contract_signed ? 'Akkoord gegeven.' : 'Nog geen akkoord.'
+      }`,
+    };
+  }
+  return {
+    href,
+    button: 'Bekijken',
+    text: `${item.title}, versie ${item.version}. Verstuurd op ${nlDate(item.since)}.`,
+  };
+}
+
 function QueueRow({ item }: { item: QueueItem }) {
-  const text =
-    item.kind === 'card'
-      ? `Aangevraagd op ${nlDate(item.since)}. ${
-          item.contract_signed ? 'Overeenkomst getekend.' : 'Overeenkomst nog niet getekend.'
-        }`
-      : `${item.title}, versie ${item.version}. Verstuurd op ${nlDate(item.since)}.`;
+  const { href, button, text } = queueContent(item);
 
   return (
     <Stack
@@ -66,13 +89,13 @@ function QueueRow({ item }: { item: QueueItem }) {
       </Box>
       <Button
         component={RouterLink}
-        href={paths.dashboard.klantkaart.customer(item.customer.id)}
+        href={href}
         size="small"
         variant="outlined"
         color="inherit"
         sx={{ flexShrink: 0, alignSelf: { xs: 'flex-start', sm: 'center' } }}
       >
-        {item.kind === 'card' ? 'Beoordelen' : 'Bekijken'}
+        {button}
       </Button>
     </Stack>
   );
@@ -120,12 +143,12 @@ export default function OverviewView() {
       href: `${klantkaart.cards}?status=pending`,
     },
     {
-      label: 'Geblokkeerd',
-      value: summary.counts.blocked,
-      href: `${klantkaart.cards}?status=blocked`,
+      label: 'Drempel bereikt',
+      value: summary.thresholds_reached,
+      href: klantkaart.turnover,
     },
     {
-      label: 'Overeenkomsten wacht op handtekening',
+      label: 'Overeenkomsten wacht op akkoord',
       value: summary.contracts_awaiting,
       href: `${klantkaart.contracts}?status=awaiting`,
     },
@@ -151,8 +174,8 @@ export default function OverviewView() {
             </Button>
           }
         >
-          Er is nog geen tekst van de overeenkomst. Zonder tekst krijgt een aanvrager niets om te
-          ondertekenen.
+          Er is nog geen tekst van de overeenkomst. Zonder tekst krijgt een aanvrager niets om
+          akkoord op te geven.
         </Alert>
       )}
 

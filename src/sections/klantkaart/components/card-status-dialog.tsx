@@ -71,7 +71,7 @@ function describe({ card, next, agreementSigned }: StatusChange) {
       ? undefined
       : {
           severity: 'warning' as const,
-          text: 'De overeenkomst van deze klant is nog niet getekend.',
+          text: 'De klant heeft nog geen akkoord gegeven op de overeenkomst.',
         },
   };
 }

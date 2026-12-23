@@ -58,7 +58,7 @@ export default function ContractsTable({
     ...(customer ? [] : [{ id: 'customer', label: 'Klant' }]),
     { id: 'version', label: 'Versie' },
     { id: 'status', label: 'Status' },
-    { id: 'signer', label: 'Ondertekend door' },
+    { id: 'signer', label: 'Akkoord door' },
     { id: 'method', label: 'Wijze' },
     { id: 'actions', label: 'Acties' },
   ];
@@ -119,7 +119,7 @@ export default function ContractsTable({
                       <>
                         <div>{row.signer_name}</div>
                         <Box sx={{ typography: 'caption', ...muted }}>
-                          {/* On paper signed_at is the moment of recording; show the signing date. */}
+                          {/* On paper signed_at is the moment of recording; show the date on the paper. */}
                           {row.evidence.signed_on
                             ? nlDate(row.evidence.signed_on)
                             : nlDateTime(row.signed_at)}
@@ -136,7 +136,8 @@ export default function ContractsTable({
                     <Stack direction="row" flexWrap="wrap" useFlexGap spacing={1}>
                       {(row.status === 'signed' || row.status === 'replaced') &&
                         action('evidence', row, 'Bewijs')}
-                      {row.status === 'awaiting' && action('sign', row, 'Op papier getekend')}
+                      {row.status === 'awaiting' &&
+                        action('sign', row, 'Akkoord op papier vastleggen')}
                       {row.status === 'signed' &&
                         (latestVersion ?? 0) > row.version &&
                         !row.replacement_pending &&

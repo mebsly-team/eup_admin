@@ -105,6 +105,7 @@ const KlantkaartLayout = lazy(() => import('src/sections/klantkaart/layout').cat
 const KlantkaartOverviewPage = lazy(() => import('src/pages/dashboard/klantkaart/overview').catch(() => ({ default: () => <div>Loading page</div> })));
 const KlantkaartCardsPage = lazy(() => import('src/pages/dashboard/klantkaart/cards').catch(() => ({ default: () => <div>Loading page</div> })));
 const KlantkaartCustomerPage = lazy(() => import('src/pages/dashboard/klantkaart/customer').catch(() => ({ default: () => <div>Loading page</div> })));
+const KlantkaartTurnoverPage = lazy(() => import('src/pages/dashboard/klantkaart/turnover').catch(() => ({ default: () => <div>Loading page</div> })));
 const KlantkaartContractsPage = lazy(() => import('src/pages/dashboard/klantkaart/contracts').catch(() => ({ default: () => <div>Loading page</div> })));
 const KlantkaartAuditPage = lazy(() => import('src/pages/dashboard/klantkaart/audit').catch(() => ({ default: () => <div>Loading page</div> })));
 
@@ -277,6 +278,7 @@ export const dashboardRoutes = [
           { element: <KlantkaartOverviewPage />, index: true },
           { path: 'kaarten', element: <KlantkaartCardsPage /> },
           { path: 'klant/:id', element: <KlantkaartCustomerPage /> },
+          { path: 'omzet', element: <KlantkaartTurnoverPage /> },
           { path: 'overeenkomsten', element: <KlantkaartContractsPage /> },
           { path: 'historie', element: <KlantkaartAuditPage /> },
         ],

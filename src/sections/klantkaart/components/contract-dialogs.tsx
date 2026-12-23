@@ -39,7 +39,7 @@ const EVIDENCE_LABELS: Record<string, string> = {
   ip: 'IP-adres',
   user_agent: 'Browser',
   signed_at: 'Tijdstip',
-  signed_on: 'Ondertekend op',
+  signed_on: 'Akkoord op',
   recorded_by: 'Vastgelegd door',
   recorded_at: 'Vastgelegd op',
   filed_at: 'Papieren exemplaar',
@@ -54,16 +54,17 @@ function evidenceValue(key: string, value: string) {
 export function EvidenceDialog({ contract, customer, onClose }: Props) {
   return (
     <Dialog open fullWidth maxWidth="sm" onClose={onClose}>
-      <DialogTitle>Bewijs van ondertekening</DialogTitle>
+      <DialogTitle>Bewijs van akkoord</DialogTitle>
       <DialogContent>
         <Facts
           rows={[
             ['Overeenkomst', `${contract.title}, versie ${contract.version} (nr. ${contract.id})`],
             ['Klant', customer.name],
-            ['Ondertekend door', contract.signer_name],
-            ['Wijze', contract.method && METHOD_LABEL[contract.method]],
+            ['Akkoord door', contract.signer_name],
+            // Online acceptance records how it was given; paper only has the method.
+            ['Wijze', contract.evidence.how || (contract.method && METHOD_LABEL[contract.method])],
             ...Object.entries(contract.evidence)
-              .filter(([key]) => key !== 'document_hash')
+              .filter(([key]) => key !== 'document_hash' && key !== 'how')
               .map(([key, value]): [string, string] => [
                 EVIDENCE_LABELS[key] ?? key,
                 evidenceValue(key, value),
@@ -96,13 +97,13 @@ export function SignPhysicalDialog({ contract, customer, onClose, onDone }: Acti
 
   const handleSubmit = async () => {
     await signPhysical(contract.id, { signer_name: name, signed_on: signedOn, filed_at: filedAt });
-    enqueueSnackbar('Overeenkomst vastgelegd en vergrendeld');
+    enqueueSnackbar('Akkoord vastgelegd, overeenkomst vergrendeld');
     onDone();
   };
 
   return (
     <FormDialog
-      title="Op papier getekend"
+      title="Akkoord op papier vastleggen"
       confirmLabel="Vastleggen"
       onClose={onClose}
       onSubmit={handleSubmit}
@@ -111,13 +112,13 @@ export function SignPhysicalDialog({ contract, customer, onClose, onDone }: Acti
         <>
           <Typography variant="body2">
             Leg vast dat {contract.title} versie {contract.version} van{' '}
-            <strong>{customer.name}</strong> op papier is ondertekend. Daarna is de overeenkomst
+            <strong>{customer.name}</strong> op papier akkoord is gegeven. Daarna is de overeenkomst
             vergrendeld.
           </Typography>
           <TextField
             autoFocus
             name="signer_name"
-            label="Naam van de ondertekenaar"
+            label="Naam van wie akkoord gaf"
             autoComplete="off"
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -126,7 +127,7 @@ export function SignPhysicalDialog({ contract, customer, onClose, onDone }: Acti
           <TextField
             type="date"
             name="signed_on"
-            label="Datum van ondertekening"
+            label="Datum van akkoord"
             value={signedOn}
             onChange={(event) => setSignedOn(event.target.value)}
             error={invalidField === 'signed_on'}
@@ -154,7 +155,7 @@ export function NewVersionDialog({ contract, customer, onClose, onDone }: Action
 
   const handleConfirm = async (reason: string) => {
     await sendNewVersion(contract.id, reason);
-    enqueueSnackbar('Nieuwe versie staat klaar voor ondertekening');
+    enqueueSnackbar('Nieuwe versie wacht op akkoord');
     onDone();
   };
 
@@ -164,11 +165,11 @@ export function NewVersionDialog({ contract, customer, onClose, onDone }: Action
       confirmLabel="Nieuwe versie versturen"
       summary={[
         ['Klant', customer.name],
-        ['Getekende overeenkomst', `${contract.title}, versie ${contract.version}`],
+        ['Overeenkomst met akkoord', `${contract.title}, versie ${contract.version}`],
       ]}
       notice={{
         severity: 'info',
-        text: `De klant krijgt de nieuwe versie ter ondertekening. Tot die getekend is, blijft versie ${contract.version} geldig.`,
+        text: `De klant krijgt de nieuwe versie ter akkoord. Tot daarop akkoord is gegeven, blijft versie ${contract.version} geldig.`,
       }}
       onClose={onClose}
       onConfirm={handleConfirm}
@@ -250,7 +251,7 @@ export function ContractTextDialog({ contract, customer, onClose }: Props) {
       <TextDialog
         title={data.title}
         subtitle={`Versie ${data.version}, ${customer.name}${
-          data.signed_at ? `, ondertekend door ${data.signer_name}` : ''
+          data.signed_at ? `, akkoord door ${data.signer_name}` : ''
         }`}
         body={data.body ?? ''}
         onClose={onClose}

@@ -57,8 +57,8 @@ function NewTemplateDialog({ onClose, onDone }: { onClose: VoidFunction; onDone:
       {(invalidField) => (
         <>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Een bestaande versie wordt nooit gewijzigd. Klanten die al getekend hebben, houden hun
-            versie tot ze een nieuwe ondertekenen.
+            Een bestaande versie wordt nooit gewijzigd. Klanten die al akkoord hebben gegeven,
+            houden hun versie tot ze akkoord geven op een nieuwe.
           </Typography>
           <TextField
             autoFocus
@@ -151,7 +151,7 @@ export default function TemplatesCard({ onChanged }: { onChanged: VoidFunction }
           ) : (
             <EmptyState
               title="Nog geen tekst van de overeenkomst"
-              text="De eigenaar moet eerst de tekst van de overeenkomst toevoegen. Zonder tekst krijgt een aanvrager niets om te ondertekenen."
+              text="De eigenaar moet eerst de tekst van de overeenkomst toevoegen. Zonder tekst krijgt een aanvrager niets om akkoord op te geven."
             />
           )
         }

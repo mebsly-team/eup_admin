@@ -11,6 +11,7 @@ import {
   ContractPage,
   CustomerMatch,
   CustomerDetail,
+  TurnoverOverview,
 } from './types';
 
 // ----------------------------------------------------------------------
@@ -46,6 +47,15 @@ export const setCardStatus = (userId: number, status: CardStatus, reason?: strin
 
 export const addNote = (userId: number, text: string) =>
   post<CustomerDetail>(`/customers/${userId}/notes/`, { text });
+
+export const fetchTurnover = () => get<TurnoverOverview>('/turnover/');
+
+export const syncTurnover = () => post<{ booked: number }>('/turnover/sync/', {});
+
+export const redeemDiscount = (
+  userId: number,
+  body: { cycle: number; rate: string; reason: string; payments_checked: boolean }
+) => post<CustomerDetail>(`/customers/${userId}/redeem/`, body);
 
 export const fetchContracts = (params: Query) => get<ContractPage>('/contracts/', params);
 

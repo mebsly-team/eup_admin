@@ -36,6 +36,12 @@ function ModuleNav({ summary }: { summary: Summary }) {
       count: summary.counts.pending,
     },
     {
+      label: 'Omzet en korting',
+      href: klantkaart.turnover,
+      active: path === klantkaart.turnover,
+      count: summary.thresholds_reached,
+    },
+    {
       label: 'Overeenkomsten',
       href: klantkaart.contracts,
       active: path === klantkaart.contracts,

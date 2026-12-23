@@ -72,7 +72,86 @@ export type AuditEntry = {
   customer?: CustomerRef | null;
 };
 
+export type CycleRef = { id: number; year: number; number: number };
+
+export type Cycle = CycleRef & {
+  status: 'open' | 'closed';
+  balance_cents: number;
+  threshold_cents: number;
+  reached: boolean;
+  carry_cents: number;
+  started_at: string | null;
+  closed_at: string | null;
+};
+
+export type TurnoverRules = {
+  threshold_cents: number;
+  base: string;
+  base_label: string;
+  rates: string[];
+  counts_when: string;
+};
+
+export type TurnoverEvent = {
+  id: number;
+  date: string;
+  kind: 'order' | 'correction' | 'carry_out' | 'carry_in';
+  kind_label: string;
+  source_id: string;
+  amount_cents: number;
+  late: boolean;
+  cycle: CycleRef;
+  order: { id: number; invoice_number: string; status: string; is_paid: boolean } | null;
+};
+
+export type Redemption = {
+  id: number;
+  created_at: string;
+  year: number;
+  cycle_number: number;
+  rate: string;
+  closed_cents: number;
+  carry_cents: number;
+  reason: string;
+  actor: string;
+  customer?: CustomerRef;
+};
+
+export type CustomerTurnover = {
+  synced_at: string | null;
+  rules: TurnoverRules;
+  cycles: Cycle[];
+  events: TurnoverEvent[];
+  redemptions: Redemption[];
+};
+
+export type TurnoverRow = {
+  customer: Customer;
+  card: { number: string; status: CardStatus };
+  cycle: Cycle | null;
+  balance_cents: number;
+  threshold_cents: number;
+  reached: boolean;
+  can_award: boolean;
+  synced_at: string | null;
+};
+
+export type TurnoverOverview = {
+  year: number;
+  rules: TurnoverRules;
+  results: TurnoverRow[];
+  redemptions: Redemption[];
+};
+
 export type QueueItem =
+  | {
+      kind: 'threshold';
+      customer: CustomerRef;
+      since: string;
+      balance_cents: number;
+      carry_cents: number;
+      cycle: CycleRef;
+    }
   | { kind: 'card'; customer: CustomerRef; since: string; contract_signed: boolean }
   | { kind: 'contract'; customer: CustomerRef; since: string; title: string; version: number };
 
@@ -81,6 +160,7 @@ export type Summary = {
   sites: string[];
   counts: Record<CardStatus, number>;
   contracts_awaiting: number;
+  thresholds_reached: number;
   template: { version: number; title: string } | null;
   queue: QueueItem[];
   recent: AuditEntry[];
@@ -101,6 +181,7 @@ export type CustomerDetail = {
   contracts: Contract[];
   notes: Note[];
   audit: AuditEntry[];
+  turnover: CustomerTurnover | null;
 };
 
 export type CustomerMatch = Customer & { has_card: boolean };
