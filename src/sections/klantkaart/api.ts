@@ -54,7 +54,7 @@ export const syncTurnover = () => post<{ booked: number }>('/turnover/sync/', {}
 
 export const redeemDiscount = (
   userId: number,
-  body: { cycle: number; rate: string; reason: string; payments_checked: boolean }
+  body: { cycle: number; reason: string; payments_checked: boolean }
 ) => post<CustomerDetail>(`/customers/${userId}/redeem/`, body);
 
 export const fetchContracts = (params: Query) => get<ContractPage>('/contracts/', params);

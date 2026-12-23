@@ -175,9 +175,13 @@ function CustomerContent({ id }: { id: string }) {
   const { customer, card, contracts, turnover } = data;
   const allowed = card?.allowed ?? [];
   const tab = requestedTab === 'omzet' && !turnover ? 'overzicht' : requestedTab;
-  // Cycles come newest first, so the current year wins over an older open one.
+  // Oldest first: a reached round of an earlier year is awarded before this year's.
   const reachedCycle =
-    card?.status === 'active' ? turnover?.cycles.find((cycle) => cycle.reached) : undefined;
+    card?.status === 'active'
+      ? turnover?.cycles
+          .filter((cycle) => cycle.reached)
+          .sort((a, b) => a.year - b.year || a.number - b.number)[0]
+      : undefined;
 
   const actionButton = (
     status: CardStatus,

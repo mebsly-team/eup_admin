@@ -1,15 +1,14 @@
-import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
 import Table from '@mui/material/Table';
 import TableRow from '@mui/material/TableRow';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
+import Typography from '@mui/material/Typography';
 import TableContainer from '@mui/material/TableContainer';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
-import Label from 'src/components/label';
 import Scrollbar from 'src/components/scrollbar';
 import { TableHeadCustom } from 'src/components/table';
 
@@ -31,7 +30,7 @@ export default function RedemptionsTable({ redemptions, withCustomer }: Props) {
     return (
       <EmptyState
         title="Nog geen korting toegekend"
-        text="Een toekenning sluit de cyclus en staat daarna hier."
+        text="Een toekenning sluit de ronde en staat daarna hier."
       />
     );
   }
@@ -39,10 +38,11 @@ export default function RedemptionsTable({ redemptions, withCustomer }: Props) {
   const head = [
     { id: 'date', label: 'Datum' },
     ...(withCustomer ? [{ id: 'customer', label: 'Klant' }] : []),
-    { id: 'cycle', label: 'Cyclus' },
+    { id: 'cycle', label: 'Ronde' },
     { id: 'closed', label: 'Gesloten op', align: 'right' },
     { id: 'carry', label: 'Meegenomen', align: 'right' },
     { id: 'rate', label: 'Tarief' },
+    { id: 'discount', label: 'Korting', align: 'right' },
     { id: 'actor', label: 'Door' },
     { id: 'reason', label: 'Reden' },
   ];
@@ -50,7 +50,7 @@ export default function RedemptionsTable({ redemptions, withCustomer }: Props) {
   return (
     <TableContainer sx={{ overflow: 'unset' }}>
       <Scrollbar>
-        <Table sx={{ minWidth: 860 }}>
+        <Table sx={{ minWidth: 960 }}>
           <TableHeadCustom headLabel={head} />
           <TableBody>
             {redemptions.map((row) => (
@@ -79,11 +79,15 @@ export default function RedemptionsTable({ redemptions, withCustomer }: Props) {
                 <TableCell align="right" sx={amountSx}>
                   {euro(row.carry_cents)}
                 </TableCell>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                  <Box component="span" sx={{ mr: 1 }}>
-                    {percent(row.rate)}
-                  </Box>
-                  <Label color="warning">Concept</Label>
+                <TableCell sx={{ whiteSpace: 'nowrap' }}>{percent(row.rate)}</TableCell>
+                <TableCell align="right" sx={amountSx}>
+                  {row.discount_cents === null ? (
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                      Niet vastgelegd
+                    </Typography>
+                  ) : (
+                    euro(row.discount_cents)
+                  )}
                 </TableCell>
                 <TableCell sx={{ overflowWrap: 'anywhere' }}>{row.actor}</TableCell>
                 <TableCell sx={{ maxWidth: 280, overflowWrap: 'anywhere' }}>{row.reason}</TableCell>

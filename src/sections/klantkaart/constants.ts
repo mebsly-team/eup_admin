@@ -79,5 +79,9 @@ export const euro = (cents: number, short = false) =>
 /** "7.5" -> "7,5%" */
 export const percent = (rate: string) => `${rate.replace('.', ',')}%`;
 
+/** "3%, € 750,00" */
+export const rateDiscount = (cycle: { rate: string; discount_cents: number }) =>
+  `${percent(cycle.rate)}, ${euro(cycle.discount_cents)}`;
+
 export const orderLabel = (order: { id: number; invoice_number: string }) =>
   order.invoice_number || `Bestelling ${order.id}`;

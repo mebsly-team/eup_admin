@@ -80,6 +80,9 @@ export type Cycle = CycleRef & {
   threshold_cents: number;
   reached: boolean;
   carry_cents: number;
+  /** What awarding this cycle gives. */
+  rate: string;
+  discount_cents: number;
   started_at: string | null;
   closed_at: string | null;
 };
@@ -88,7 +91,8 @@ export type TurnoverRules = {
   threshold_cents: number;
   base: string;
   base_label: string;
-  rates: string[];
+  round_rates: { round: number; rate: string; discount_cents: number }[];
+  payment_days: number;
   counts_when: string;
 };
 
@@ -112,6 +116,8 @@ export type Redemption = {
   rate: string;
   closed_cents: number;
   carry_cents: number;
+  /** null for awards made before the amount was recorded. */
+  discount_cents: number | null;
   reason: string;
   actor: string;
   customer?: CustomerRef;
@@ -136,10 +142,20 @@ export type TurnoverRow = {
   synced_at: string | null;
 };
 
+/** A reached round of an earlier year that still has a right to the discount. */
+export type EarlierRound = {
+  customer: Customer;
+  cycle: Cycle;
+  balance_cents: number;
+  threshold_cents: number;
+  can_award: boolean;
+};
+
 export type TurnoverOverview = {
   year: number;
   rules: TurnoverRules;
   results: TurnoverRow[];
+  earlier_years: EarlierRound[];
   redemptions: Redemption[];
 };
 

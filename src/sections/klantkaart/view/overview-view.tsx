@@ -47,12 +47,13 @@ function queueContent(item: QueueItem) {
   const href = paths.dashboard.klantkaart.customer(item.customer.id);
 
   if (item.kind === 'threshold') {
+    const year = item.cycle.year === new Date().getFullYear() ? '' : ` in ${item.cycle.year}`;
     return {
       href: `${href}?tab=omzet`,
       button: 'Korting toekennen',
-      text: `Drempel bereikt. Saldo ${euro(item.balance_cents)}, ${euro(
+      text: `Drempel bereikt${year}. Saldo ${euro(item.balance_cents)}, ${euro(
         item.carry_cents
-      )} gaat mee naar de volgende cyclus.`,
+      )} gaat mee naar de volgende ronde.`,
     };
   }
   if (item.kind === 'card') {

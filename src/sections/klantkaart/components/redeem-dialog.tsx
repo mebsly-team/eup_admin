@@ -2,19 +2,15 @@ import { useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Alert from '@mui/material/Alert';
-import Radio from '@mui/material/Radio';
 import Table from '@mui/material/Table';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import Checkbox from '@mui/material/Checkbox';
 import TableRow from '@mui/material/TableRow';
-import FormLabel from '@mui/material/FormLabel';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
-import RadioGroup from '@mui/material/RadioGroup';
 import Typography from '@mui/material/Typography';
-import FormControl from '@mui/material/FormControl';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
@@ -68,7 +64,6 @@ export default function RedeemDialog({
   onDone,
 }: Props & { turnover: CustomerTurnover }) {
   const { enqueueSnackbar } = useSnackbar();
-  const [rate, setRate] = useState('');
   const [checked, setChecked] = useState(false);
   const [reason, setReason] = useState('');
 
@@ -78,7 +73,7 @@ export default function RedeemDialog({
     return (
       <NoticeDialog onClose={onClose}>
         <Alert severity="info">
-          Deze cyclus is al afgesloten of staat niet meer op de drempel. Vernieuw de pagina.
+          Deze ronde is al afgesloten of staat niet meer op de drempel. Vernieuw de pagina.
         </Alert>
       </NoticeDialog>
     );
@@ -92,7 +87,6 @@ export default function RedeemDialog({
   const handleSubmit = async () => {
     const detail = await redeemDiscount(customer.id, {
       cycle: cycle.id,
-      rate,
       reason: checkReason(reason),
       payments_checked: checked,
     });
@@ -101,35 +95,55 @@ export default function RedeemDialog({
       (item) => item.year === cycle.year && item.cycle_number === cycle.number
     );
     enqueueSnackbar(
-      `Cyclus gesloten, ${euro(
+      `Ronde gesloten, ${euro(
         award?.carry_cents ?? cycle.carry_cents
-      )} gaat mee naar de volgende cyclus`
+      )} gaat mee naar de volgende ronde`
     );
     onDone();
   };
 
-  const summary: [string, number, boolean?][] = [
-    [`Saldo cyclus ${cycle.number}`, cycle.balance_cents],
-    ['Drempel, wordt afgesloten', -cycle.threshold_cents],
-    [`Gaat mee naar cyclus ${cycle.number + 1}`, cycle.carry_cents, true],
+  const summary: { label: string; value: React.ReactNode; total?: boolean; bold?: boolean }[] = [
+    { label: `Saldo ronde ${cycle.number}`, value: euro(cycle.balance_cents) },
+    { label: 'Drempel, wordt afgesloten', value: euro(-cycle.threshold_cents) },
+    {
+      label: `Gaat mee naar ronde ${cycle.number + 1}`,
+      value: euro(cycle.carry_cents),
+      total: true,
+    },
+    {
+      label: `Korting voor ronde ${cycle.number}`,
+      value: `${percent(cycle.rate)} over ${euro(cycle.threshold_cents, true)}`,
+    },
+    {
+      label: 'Creditfactuur voor de klant',
+      value: (
+        <>
+          {euro(cycle.discount_cents)}
+          <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
+            exclusief btw
+          </Typography>
+        </>
+      ),
+      bold: true,
+    },
   ];
 
   return (
     <FormDialog
       title={TITLE}
-      confirmLabel="Cyclus sluiten en toekennen"
+      confirmLabel="Ronde sluiten en toekennen"
       onClose={onClose}
       onSubmit={handleSubmit}
     >
       {(invalidField) => (
         <>
           <Typography variant="body2">
-            <strong>{customer.name}</strong> heeft de drempel bereikt in cyclus {cycle.number}
+            <strong>{customer.name}</strong> heeft de drempel bereikt in ronde {cycle.number}
             {cycle.year === new Date().getFullYear() ? '' : ` van ${cycle.year}`}.
           </Typography>
 
           <Box sx={{ p: 2, borderRadius: 1, bgcolor: 'background.neutral' }}>
-            {summary.map(([label, cents, total]) => (
+            {summary.map(({ label, value, total, bold }) => (
               <Box
                 key={label}
                 sx={{
@@ -137,13 +151,13 @@ export default function RedeemDialog({
                   justifyContent: 'space-between',
                   gap: 2,
                   py: 0.5,
-                  typography: total ? 'subtitle2' : 'body2',
+                  typography: total || bold ? 'subtitle2' : 'body2',
                   ...(total && { mt: 0.5, pt: 1, borderTop: 1, borderColor: 'divider' }),
                 }}
               >
                 <span>{label}</span>
-                <Box component="span" sx={amountSx}>
-                  {euro(cents)}
+                <Box component="span" sx={{ ...amountSx, textAlign: 'right' }}>
+                  {value}
                 </Box>
               </Box>
             ))}
@@ -151,11 +165,11 @@ export default function RedeemDialog({
 
           <Box>
             <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-              Facturen in deze cyclus
+              Facturen in deze ronde
             </Typography>
             {carriedIn && (
               <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
-                Uit de vorige cyclus meegenomen: {euro(carriedIn.amount_cents)}
+                Uit de vorige ronde meegenomen: {euro(carriedIn.amount_cents)}
               </Typography>
             )}
             {invoices.length ? (
@@ -187,35 +201,15 @@ export default function RedeemDialog({
               </TableContainer>
             ) : (
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                Geen facturen in deze cyclus.
+                Geen facturen in deze ronde.
               </Typography>
             )}
           </Box>
 
-          <FormControl error={invalidField === 'rate'}>
-            <FormLabel id="redeem-rate">Tarief voor deze toekenning</FormLabel>
-            <RadioGroup
-              row
-              name="rate"
-              aria-labelledby="redeem-rate"
-              value={rate}
-              onChange={(event) => setRate(event.target.value)}
-            >
-              {turnover.rules.rates.map((value) => (
-                <FormControlLabel
-                  key={value}
-                  value={value}
-                  control={<Radio />}
-                  label={percent(value)}
-                />
-              ))}
-            </RadioGroup>
-          </FormControl>
-
-          <Alert severity="warning">
-            Tarieven zijn nog concept. Welke omzet bij welk tarief hoort en over welk bedrag de
-            korting gaat, is niet bevestigd. Deze stap legt uw keuze vast en past niets toe op
-            facturen. Het sluiten van de cyclus kan daarna niet worden teruggedraaid.
+          <Alert severity="info">
+            Deze stap legt de toekenning vast en sluit de ronde. De creditfactuur maakt u zelf in de
+            boekhouding, binnen 30 dagen. Het sluiten van de ronde kan daarna niet worden
+            teruggedraaid.
           </Alert>
 
           <FormControlLabel
@@ -228,7 +222,7 @@ export default function RedeemDialog({
                 onChange={(event) => setChecked(event.target.checked)}
               />
             }
-            label="Ik heb de betalingen van deze cyclus gecontroleerd."
+            label={`Ik heb de betalingen gecontroleerd: alle facturen van deze ronde zijn binnen ${turnover.rules.payment_days} dagen na factuurdatum betaald, of ik ken de korting bij uitzondering toch toe.`}
           />
 
           <ReasonField value={reason} onChange={setReason} invalid={invalidField === 'reason'} />

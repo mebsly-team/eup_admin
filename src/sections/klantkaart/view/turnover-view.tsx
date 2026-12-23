@@ -22,14 +22,14 @@ import { useSnackbar } from 'src/components/snackbar';
 import { TableHeadCustom } from 'src/components/table';
 
 import { useLoad } from '../use-load';
-import { TurnoverRow } from '../types';
 import { useKlantkaart } from '../context';
 import PageHead from '../components/page-head';
-import { euro, CARD_STATUS } from '../constants';
 import TurnoverRulesList from '../components/turnover-rules';
 import { DataState, EmptyState } from '../components/states';
+import { euro, CARD_STATUS, rateDiscount } from '../constants';
 import RedemptionsTable from '../components/redemptions-table';
 import { RedeemDialogLoader } from '../components/redeem-dialog';
+import { TurnoverRow, CustomerRef, EarlierRound } from '../types';
 import { errorMessage, syncTurnover, fetchTurnover } from '../api';
 
 // ----------------------------------------------------------------------
@@ -37,10 +37,20 @@ import { errorMessage, syncTurnover, fetchTurnover } from '../api';
 const HEAD = [
   { id: 'customer', label: 'Klant' },
   { id: 'card', label: 'Kaart' },
-  { id: 'cycle', label: 'Cyclus' },
+  { id: 'cycle', label: 'Ronde' },
   { id: 'balance', label: 'Saldo', align: 'right' },
   { id: 'status', label: 'Status' },
   { id: 'carry', label: 'Gaat mee', align: 'right' },
+  { id: 'discount', label: 'Korting bij toekennen' },
+  { id: 'action', label: 'Actie' },
+];
+
+const EARLIER_HEAD = [
+  { id: 'customer', label: 'Klant' },
+  { id: 'year', label: 'Jaar' },
+  { id: 'cycle', label: 'Ronde' },
+  { id: 'balance', label: 'Saldo', align: 'right' },
+  { id: 'discount', label: 'Korting' },
   { id: 'action', label: 'Actie' },
 ];
 
@@ -48,18 +58,49 @@ const amountSx = { whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' };
 
 const muted = { color: 'text.secondary' };
 
+function CustomerLink({ id, name }: { id: number; name: string }) {
+  return (
+    <Link
+      component={RouterLink}
+      href={`${paths.dashboard.klantkaart.customer(id)}?tab=omzet`}
+      color="inherit"
+      variant="subtitle2"
+    >
+      {name}
+    </Link>
+  );
+}
+
+function AwardButton({ onClick }: { onClick: VoidFunction }) {
+  return (
+    <Button size="small" variant="contained" onClick={onClick} sx={{ whiteSpace: 'nowrap' }}>
+      Korting toekennen
+    </Button>
+  );
+}
+
+function EarlierRow({ row, onAward }: { row: EarlierRound; onAward: VoidFunction }) {
+  return (
+    <TableRow hover>
+      <TableCell>
+        <CustomerLink id={row.customer.id} name={row.customer.name} />
+      </TableCell>
+      <TableCell>{row.cycle.year}</TableCell>
+      <TableCell>{row.cycle.number}</TableCell>
+      <TableCell align="right" sx={amountSx}>
+        {euro(row.balance_cents)}
+      </TableCell>
+      <TableCell sx={amountSx}>{rateDiscount(row.cycle)}</TableCell>
+      <TableCell>{row.can_award && <AwardButton onClick={onAward} />}</TableCell>
+    </TableRow>
+  );
+}
+
 function CycleRow({ row, onAward }: { row: TurnoverRow; onAward: VoidFunction }) {
   return (
     <TableRow hover>
       <TableCell>
-        <Link
-          component={RouterLink}
-          href={`${paths.dashboard.klantkaart.customer(row.customer.id)}?tab=omzet`}
-          color="inherit"
-          variant="subtitle2"
-        >
-          {row.customer.name}
-        </Link>
+        <CustomerLink id={row.customer.id} name={row.customer.name} />
       </TableCell>
       <TableCell>
         {row.card.status !== 'active' && (
@@ -96,13 +137,10 @@ function CycleRow({ row, onAward }: { row: TurnoverRow; onAward: VoidFunction })
           <Box sx={muted}>Nog niet</Box>
         )}
       </TableCell>
-      <TableCell>
-        {row.can_award && (
-          <Button size="small" variant="contained" onClick={onAward} sx={{ whiteSpace: 'nowrap' }}>
-            Korting toekennen
-          </Button>
-        )}
+      <TableCell sx={amountSx}>
+        {row.cycle ? rateDiscount(row.cycle) : <Box sx={muted}>-</Box>}
       </TableCell>
+      <TableCell>{row.can_award && <AwardButton onClick={onAward} />}</TableCell>
     </TableRow>
   );
 }
@@ -113,7 +151,7 @@ export default function TurnoverView() {
   const { reloadSummary } = useKlantkaart();
   const { enqueueSnackbar } = useSnackbar();
   const [syncing, setSyncing] = useState(false);
-  const [award, setAward] = useState<TurnoverRow | null>(null);
+  const [award, setAward] = useState<{ customer: CustomerRef; cycleId: number } | null>(null);
   const { data, error, loading, reload } = useLoad('turnover', fetchTurnover);
 
   const refresh = () => {
@@ -138,7 +176,7 @@ export default function TurnoverView() {
     <>
       <PageHead
         title="Omzet en korting"
-        lead="Omzet telt per kalenderjaar op naar de drempel van € 25.000. Een bestelling telt mee zodra ze is gefactureerd. Korting wordt alleen handmatig toegekend."
+        lead="Omzet telt per kalenderjaar op naar de drempel van € 25.000. Een bestelling telt mee zodra ze is gefactureerd. De korting volgt uit de ronde en wordt door u toegekend na controle van de betalingen."
         action={
           <LoadingButton variant="outlined" color="inherit" loading={syncing} onClick={handleSync}>
             Nu bijwerken
@@ -154,17 +192,51 @@ export default function TurnoverView() {
         </Card>
       ) : (
         <>
+          {data.earlier_years.length > 0 && (
+            <Card>
+              <CardHeader
+                title="Nog toe te kennen uit eerdere jaren"
+                subheader="De drempel is vóór 31 december bereikt; het recht op korting blijft staan."
+                sx={{ pb: 2 }}
+              />
+              <TableContainer sx={{ overflow: 'unset' }}>
+                <Scrollbar>
+                  <Table sx={{ minWidth: 720 }}>
+                    <TableHeadCustom headLabel={EARLIER_HEAD} />
+                    <TableBody>
+                      {data.earlier_years.map((row) => (
+                        <EarlierRow
+                          key={row.cycle.id}
+                          row={row}
+                          onAward={() =>
+                            setAward({ customer: row.customer, cycleId: row.cycle.id })
+                          }
+                        />
+                      ))}
+                    </TableBody>
+                  </Table>
+                </Scrollbar>
+              </TableContainer>
+            </Card>
+          )}
+
           <Card>
-            <CardHeader title={`Lopende cycli ${data.year}`} sx={{ pb: 2 }} />
+            <CardHeader title={`Lopende rondes ${data.year}`} sx={{ pb: 2 }} />
             <Box sx={{ height: 4 }}>{loading && <LinearProgress />}</Box>
             {data.results.length ? (
               <TableContainer sx={{ overflow: 'unset' }}>
                 <Scrollbar>
-                  <Table sx={{ minWidth: 960 }}>
+                  <Table sx={{ minWidth: 1100 }}>
                     <TableHeadCustom headLabel={HEAD} />
                     <TableBody>
                       {data.results.map((row) => (
-                        <CycleRow key={row.card.number} row={row} onAward={() => setAward(row)} />
+                        <CycleRow
+                          key={row.card.number}
+                          row={row}
+                          onAward={() =>
+                            row.cycle && setAward({ customer: row.customer, cycleId: row.cycle.id })
+                          }
+                        />
                       ))}
                     </TableBody>
                   </Table>
@@ -173,7 +245,7 @@ export default function TurnoverView() {
             ) : (
               <EmptyState
                 title="Nog geen kaarten die meedoen"
-                text="Een cyclus start bij een goedgekeurde kaart."
+                text="Een ronde start bij een goedgekeurde kaart."
               />
             )}
           </Card>
@@ -190,10 +262,10 @@ export default function TurnoverView() {
         </>
       )}
 
-      {award?.cycle && (
+      {award && (
         <RedeemDialogLoader
           customer={award.customer}
-          cycleId={award.cycle.id}
+          cycleId={award.cycleId}
           onClose={() => setAward(null)}
           onDone={refresh}
         />

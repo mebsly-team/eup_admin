@@ -16,7 +16,7 @@ import PaidLabel from './paid-label';
 import { EmptyState } from './states';
 import RedemptionsTable from './redemptions-table';
 import { Cycle, TurnoverEvent, CustomerTurnover } from '../types';
-import { euro, nlDate, nlDateTime, orderLabel } from '../constants';
+import { euro, nlDate, percent, nlDateTime, orderLabel } from '../constants';
 
 // ----------------------------------------------------------------------
 
@@ -25,7 +25,7 @@ const HEAD = [
   { id: 'kind', label: 'Soort' },
   { id: 'source', label: 'Factuur of bestelling' },
   { id: 'paid', label: 'Betaald' },
-  { id: 'cycle', label: 'Cyclus' },
+  { id: 'cycle', label: 'Ronde' },
   { id: 'amount', label: 'Bedrag', align: 'right' },
 ];
 
@@ -36,7 +36,7 @@ function CycleSummary({ cycle }: { cycle: Cycle }) {
         {euro(cycle.balance_cents)}
       </Typography>
       <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
-        omzet in cyclus {cycle.number} van {cycle.year}
+        omzet in ronde {cycle.number} van {cycle.year}
       </Typography>
       <LinearProgress
         variant="determinate"
@@ -48,8 +48,12 @@ function CycleSummary({ cycle }: { cycle: Cycle }) {
         {cycle.reached
           ? `Drempel van ${euro(cycle.threshold_cents, true)} bereikt. Bij toekennen gaat ${euro(
               cycle.carry_cents
-            )} mee naar cyclus ${cycle.number + 1}.`
+            )} mee naar ronde ${cycle.number + 1}.`
           : `Nog ${euro(cycle.threshold_cents - cycle.balance_cents)} tot de drempel`}
+      </Typography>
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        Bij toekennen: {percent(cycle.rate)} korting, creditfactuur van {euro(cycle.discount_cents)}
+        .
       </Typography>
     </Box>
   );
