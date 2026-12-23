@@ -53,6 +53,20 @@ export default function SubscriptionsView() {
         lead="Particuliere klanten kopen één maand verzendrechten met een eenmalige betaling. Een recht maakt een bestelling vanaf € 40 exclusief btw, naar Nederland, in een pakket tot 20 kg gratis. Er wordt niets automatisch afgeschreven."
       />
 
+      {data?.mode === 'no_sales' && (
+        <Alert severity="warning">
+          De verkoop staat uit: niemand kan nu een abonnement bestellen. Rechten die al betaald
+          zijn, blijven werken tot het einde van hun maand.
+        </Alert>
+      )}
+
+      {data?.mode === 'off' && (
+        <Alert severity="error">
+          Het verzendabonnement staat helemaal uit. Klanten zien de pagina niet en betaalde rechten
+          worden bij het afrekenen niet toegepast.
+        </Alert>
+      )}
+
       {data && !data.terms && (
         <Alert
           severity="warning"

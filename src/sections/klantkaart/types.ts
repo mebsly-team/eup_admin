@@ -269,6 +269,8 @@ export type SubscriptionOverview = Page<SubscriptionPeriod> & {
   plans: SubscriptionPlan[];
   /** Whether there are terms a customer can accept. */
   terms: boolean;
+  /** on: for sale. no_sales: nobody can buy, paid rights keep working. off: closed. */
+  mode?: 'on' | 'no_sales' | 'off';
   uses: ShippingRightUse[];
   payments: SubscriptionPayment[];
 };
