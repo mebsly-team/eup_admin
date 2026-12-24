@@ -97,6 +97,16 @@ export function useNavData() {
               { title: t('create'), path: paths.dashboard.campaign.new },
             ],
           },
+          // Pop-ups on the storefront's home page
+          {
+            title: 'Pop-ups',
+            path: paths.dashboard.homeMessage.root,
+            icon: ICONS.label,
+            children: [
+              { title: t('list'), path: paths.dashboard.homeMessage.root },
+              { title: t('create'), path: paths.dashboard.homeMessage.new },
+            ],
+          },
           // Brand
           {
             title: t('brand'),

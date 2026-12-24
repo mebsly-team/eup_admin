@@ -29,6 +29,10 @@ const OverviewAnalyticsPage = lazy(() => import('src/pages/dashboard/analytics')
 const ProductListPage = lazy(() => import('src/pages/dashboard/product/list').catch(() => ({ default: () => <div>Loading page</div> })));
 const ProductCreatePage = lazy(() => import('src/pages/dashboard/product/new').catch(() => ({ default: () => <div>Loading page</div> })));
 const ProductEditPage = lazy(() => import('src/pages/dashboard/product/edit').catch(() => ({ default: () => <div>Loading page</div> })));
+// Pop-ups on the storefront's home page
+const HomeMessageListPage = lazy(() => import('src/pages/dashboard/home-message/list').catch(() => ({ default: () => <div>Loading page</div> })));
+const HomeMessageCreatePage = lazy(() => import('src/pages/dashboard/home-message/new').catch(() => ({ default: () => <div>Loading page</div> })));
+const HomeMessageEditPage = lazy(() => import('src/pages/dashboard/home-message/edit').catch(() => ({ default: () => <div>Loading page</div> })));
 // Campaign
 const CampaignListPage = lazy(() => import('src/pages/dashboard/campaign/list').catch(() => ({ default: () => <div>Loading page</div> })));
 const CampaignCreatePage = lazy(() => import('src/pages/dashboard/campaign/new').catch(() => ({ default: () => <div>Loading page</div> })));
@@ -222,6 +226,14 @@ export const dashboardRoutes = [
           { path: 'list', element: <CampaignListPage /> },
           { path: 'new', element: <CampaignCreatePage /> },
           { path: ':id/edit', element: <CampaignEditPage /> },
+        ],
+      },
+      {
+        path: 'home-message',
+        children: [
+          { element: <HomeMessageListPage />, index: true },
+          { path: 'new', element: <HomeMessageCreatePage /> },
+          { path: ':id/edit', element: <HomeMessageEditPage /> },
         ],
       },
       {

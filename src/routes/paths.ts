@@ -164,6 +164,12 @@ export const paths = {
       new: `${ROOTS.DASHBOARD}/campaign/new`,
       edit: (id: string) => `${ROOTS.DASHBOARD}/campaign/${id}/edit`,
     },
+    // The storefront's pop-ups; ad blockers stop files and requests named "popup".
+    homeMessage: {
+      root: `${ROOTS.DASHBOARD}/home-message`,
+      new: `${ROOTS.DASHBOARD}/home-message/new`,
+      edit: (id: string) => `${ROOTS.DASHBOARD}/home-message/${id}/edit`,
+    },
     brand: {
       root: `${ROOTS.DASHBOARD}/brand`,
       new: `${ROOTS.DASHBOARD}/brand/new`,
