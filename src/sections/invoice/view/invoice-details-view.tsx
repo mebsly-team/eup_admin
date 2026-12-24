@@ -181,7 +181,7 @@ export default function InvoiceDetailsView({ id }: Props) {
               onClick={handleDownloadPreview}
               startIcon={<Iconify icon="solar:printer-minimalistic-bold" />}
             >
-              Download Preview
+              Download Factuur
             </Button>
             <Button
               variant="contained"
