@@ -275,4 +275,143 @@ export type SubscriptionOverview = Page<SubscriptionPeriod> & {
   payments: SubscriptionPayment[];
 };
 
+// ----------------------------------------------------------------------
+// The customer screens
+
+export type CrmSegment = 'reseller' | 'end_user' | 'consumer' | '';
+export type CrmLevel = 'gold' | 'silver' | 'bronze' | 'standard';
+export type CrmActivity = 'active' | 'attention' | 'risk' | 'inactive' | 'lost' | 'none';
+
+export type CrmRow = CustomerRef & {
+  relation_code: number | null;
+  branch: string;
+  segment: CrmSegment;
+  level: CrmLevel;
+  activity: CrmActivity;
+  days_since_order: number | null;
+};
+
+export type CrmPage = Page<CrmRow> & {
+  branches: string[];
+  /** From this turnover of the last 12 months, in cents. */
+  level_limits: Record<Exclude<CrmLevel, 'standard'>, number>;
+};
+
+export type CrmCustomer = Customer & {
+  business_name: string;
+  classification: string;
+  color: string;
+  branch: string;
+  crm_segment: CrmSegment;
+  contact_person_name: string;
+  mobile: string;
+  invoice_email: string;
+  website: string;
+  language: string;
+  contact_via: string;
+  address: { street: string; zip_code: string; city: string; country: string } | null;
+  delivery_instruction: string;
+  days_no_delivery: string;
+  account_manager: number | null;
+  account_manager_name: string;
+  customer_percentage: string | null;
+  payment_termin: string;
+  term_days: number;
+  credit_limit_cents: number;
+  registered_at: string | null;
+  registered_at_estimated: boolean;
+  last_login: string | null;
+  notes: string;
+};
+
+export type CrmOrder = { id: number; date: string; status: string; amount_cents: number };
+
+export type CrmInvoice = {
+  key: string;
+  number: string;
+  order_id: number;
+  /** More than one on a collective invoice. */
+  orders: number;
+  date: string;
+  due: string;
+  status: 'paid' | 'open' | 'late' | 'credit';
+  days_late: number;
+  total_cents: number;
+  open_cents: number;
+};
+
+export type CrmFollowUp = {
+  id: number;
+  title: string;
+  due_on: string;
+  assignee: number | null;
+  assignee_name: string;
+};
+
+export type CrmContact = {
+  id: number;
+  kind: string;
+  kind_label: string;
+  date: string;
+  author: string;
+  text: string;
+};
+
+export type CrmDetail = {
+  today: string;
+  customer: CrmCustomer;
+  card_status: CardStatus | null;
+  level: CrmLevel;
+  activity: CrmActivity;
+  turnover: {
+    year: number;
+    months: number[];
+    previous_months: number[];
+    to_date_cents: number;
+    previous_to_date_cents: number;
+  };
+  ordering: {
+    last: { id: number; date: string; amount_cents: number; days: number } | null;
+    count_this_year: number;
+    average_cents: number | null;
+    frequency_days: number | null;
+    frequency_period: 'year' | '12_months' | null;
+  };
+  outstanding: { open_cents: number; late_cents: number; credit_cents: number };
+  orders: CrmOrder[];
+  invoices: CrmInvoice[];
+  products: { id: number; title: string; orders: number; last: string }[];
+  contacts: CrmContact[];
+  follow_up: CrmFollowUp | null;
+  history: { id: string; date: string; actor: string; lines: string[] }[];
+  staff: { id: number; name: string }[];
+  branches: string[];
+};
+
+export type CrmProfit = {
+  year: number;
+  revenue_cents: number;
+  profit_cents: number;
+  margin_percent: number | null;
+  items_without_cost: number;
+};
+
+/** What the customer sees of the own klantkaart. */
+export type CrmPreview = {
+  eligible: boolean;
+  customer: { name: string; relation_code: number | null };
+  card: { number: string; status: CardStatus; active_since: string | null } | null;
+  can_request: boolean;
+  contracts: { id: number; title: string; version: number; status: ContractStatus }[];
+  turnover: {
+    year: number;
+    threshold_cents: number;
+    cycle_number: number;
+    balance_cents: number;
+    remaining_cents: number;
+    round_rate: string;
+    round_discount_cents: number;
+  } | null;
+};
+
 export type ApiError = { error: string; field: string | null };

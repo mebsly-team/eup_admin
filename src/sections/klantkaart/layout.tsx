@@ -28,7 +28,7 @@ function ModuleNav({ summary }: { summary: Summary }) {
   const { klantkaart } = paths.dashboard;
 
   const items = [
-    { label: 'Overzicht', href: klantkaart.root, active: path === klantkaart.root },
+    { label: 'Overzicht', href: klantkaart.program, active: path === klantkaart.program },
     {
       label: 'Klantkaarten',
       href: klantkaart.cards,
@@ -58,7 +58,7 @@ function ModuleNav({ summary }: { summary: Summary }) {
   return (
     <Box
       component="nav"
-      aria-label="Klantkaart"
+      aria-label="Partnerprogramma"
       sx={{
         display: 'flex',
         gap: 0.5,
@@ -113,7 +113,23 @@ export default function KlantkaartLayout() {
     [data, reload]
   );
 
+  // The customer screens use the full width; the menu belongs to the partner programme.
+  const { root } = paths.dashboard.klantkaart;
+  const path = pathname.replace(/\/$/, '');
+  const isCustomerScreen =
+    path === root || (path.startsWith(`${root}/klant/`) && !path.endsWith('/partnerprogramma'));
+
   const renderContent = () => {
+    if (context && isCustomerScreen) {
+      return (
+        <KlantkaartContext.Provider value={context}>
+          <Suspense fallback={<LinearProgress />}>
+            <Outlet />
+          </Suspense>
+        </KlantkaartContext.Provider>
+      );
+    }
+
     if (context) {
       return (
         <KlantkaartContext.Provider value={context}>

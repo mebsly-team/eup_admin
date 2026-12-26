@@ -2,6 +2,7 @@ import * as Yup from 'yup';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -250,6 +251,24 @@ export default function OrderNewEditForm({ currentOrder }: Props) {
         setValue(`${prefix}.country` as any, address.country || 'NL');
         setValue(`${prefix}.phone_number` as any, address.phone_number || '');
     };
+
+    // `?customer=<id>`: a new order started from the customer's klantkaart.
+    const [searchParams] = useSearchParams();
+    const linkedCustomerId = currentOrder ? null : searchParams.get('customer');
+    useEffect(() => {
+        if (!linkedCustomerId || !/^\d+$/.test(linkedCustomerId)) return;
+        axiosInstance
+            .get(`/users/${linkedCustomerId}/`)
+            .then(({ data }) => {
+                // Never replaces a customer that was picked in the meantime.
+                if (!getValues('customer')) {
+                    setValue('customer', data);
+                    if (data.site_source) setValue('source_host', data.site_source);
+                }
+            })
+            .catch(() => enqueueSnackbar('Klant kon niet worden geladen', { variant: 'error' }));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [linkedCustomerId]);
 
     useEffect(() => {
         // No initial loading of products

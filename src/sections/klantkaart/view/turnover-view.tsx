@@ -62,7 +62,7 @@ function CustomerLink({ id, name }: { id: number; name: string }) {
   return (
     <Link
       component={RouterLink}
-      href={`${paths.dashboard.klantkaart.customer(id)}?tab=omzet`}
+      href={`${paths.dashboard.klantkaart.customerProgram(id)}?tab=omzet`}
       color="inherit"
       variant="subtitle2"
     >

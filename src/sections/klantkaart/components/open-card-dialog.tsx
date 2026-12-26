@@ -93,7 +93,7 @@ export default function OpenCardDialog({ customer, onClose, onDone }: Props) {
                       match.has_card ? (
                         <ListItemButton
                           key={match.id}
-                          onClick={() => router.push(paths.dashboard.klantkaart.customer(match.id))}
+                          onClick={() => router.push(paths.dashboard.klantkaart.customerProgram(match.id))}
                         >
                           <ListItemText
                             primary={match.name}

@@ -171,7 +171,7 @@ export default function CardsView() {
                             <TableCell>
                               <Link
                                 component={RouterLink}
-                                href={paths.dashboard.klantkaart.customer(row.customer.id)}
+                                href={paths.dashboard.klantkaart.customerProgram(row.customer.id)}
                                 color="inherit"
                                 variant="subtitle2"
                               >
@@ -271,7 +271,7 @@ export default function CardsView() {
           onClose={closeOpenDialog}
           onDone={(id) => {
             opened.current = true;
-            const href = paths.dashboard.klantkaart.customer(id);
+            const href = paths.dashboard.klantkaart.customerProgram(id);
             // Replacing drops `?nieuw=1`, so going back does not reopen the dialog.
             if (linked) router.replace(href);
             else router.push(href);

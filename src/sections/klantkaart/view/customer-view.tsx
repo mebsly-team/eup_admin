@@ -152,10 +152,15 @@ function CustomerContent({ id }: { id: string }) {
 
   const crumbs = (name?: string) => (
     <Breadcrumbs sx={{ mb: 1, typography: 'body2' }}>
-      <Link component={RouterLink} href={paths.dashboard.klantkaart.cards} color="inherit">
-        Klantkaarten
+      <Link component={RouterLink} href={paths.dashboard.klantkaart.root} color="inherit">
+        Klantkaart
       </Link>
-      {name && <span>{name}</span>}
+      {name && (
+        <Link component={RouterLink} href={paths.dashboard.klantkaart.customer(id)} color="inherit">
+          {name}
+        </Link>
+      )}
+      <span>Partnerprogramma</span>
     </Breadcrumbs>
   );
 

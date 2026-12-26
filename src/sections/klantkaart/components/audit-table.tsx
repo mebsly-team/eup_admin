@@ -52,7 +52,7 @@ export default function AuditTable({ events, withCustomer }: Props) {
                     {event.customer && (
                       <Link
                         component={RouterLink}
-                        href={paths.dashboard.klantkaart.customer(event.customer.id)}
+                        href={paths.dashboard.klantkaart.customerProgram(event.customer.id)}
                         color="inherit"
                         variant="subtitle2"
                       >

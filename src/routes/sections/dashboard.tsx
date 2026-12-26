@@ -106,6 +106,9 @@ const MapEditPage = lazy(() => import('src/pages/dashboard/map/edit').catch(() =
 
 // KLANTKAART
 const KlantkaartLayout = lazy(() => import('src/sections/klantkaart/layout').catch(() => ({ default: () => <div>Loading page</div> })));
+const KlantkaartListPage = lazy(() => import('src/pages/dashboard/klantkaart/list').catch(() => ({ default: () => <div>Loading page</div> })));
+const KlantkaartCustomerProgramPage = lazy(() => import('src/pages/dashboard/klantkaart/customer-program').catch(() => ({ default: () => <div>Loading page</div> })));
+const KlantkaartCustomerPreviewPage = lazy(() => import('src/pages/dashboard/klantkaart/customer-preview').catch(() => ({ default: () => <div>Loading page</div> })));
 const KlantkaartOverviewPage = lazy(() => import('src/pages/dashboard/klantkaart/overview').catch(() => ({ default: () => <div>Loading page</div> })));
 const KlantkaartCardsPage = lazy(() => import('src/pages/dashboard/klantkaart/cards').catch(() => ({ default: () => <div>Loading page</div> })));
 const KlantkaartCustomerPage = lazy(() => import('src/pages/dashboard/klantkaart/customer').catch(() => ({ default: () => <div>Loading page</div> })));
@@ -288,9 +291,12 @@ export const dashboardRoutes = [
         path: 'klantkaart',
         element: <KlantkaartLayout />,
         children: [
-          { element: <KlantkaartOverviewPage />, index: true },
+          { element: <KlantkaartListPage />, index: true },
+          { path: 'partnerprogramma', element: <KlantkaartOverviewPage /> },
           { path: 'kaarten', element: <KlantkaartCardsPage /> },
           { path: 'klant/:id', element: <KlantkaartCustomerPage /> },
+          { path: 'klant/:id/partnerprogramma', element: <KlantkaartCustomerProgramPage /> },
+          { path: 'klant/:id/klantweergave', element: <KlantkaartCustomerPreviewPage /> },
           { path: 'omzet', element: <KlantkaartTurnoverPage /> },
           { path: 'abonnementen', element: <KlantkaartSubscriptionsPage /> },
           { path: 'overeenkomsten', element: <KlantkaartContractsPage /> },

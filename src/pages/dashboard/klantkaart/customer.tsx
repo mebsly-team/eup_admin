@@ -1,6 +1,6 @@
 import { Helmet } from 'react-helmet-async';
 
-import { CustomerView } from 'src/sections/klantkaart/view';
+import { CrmCustomerView } from 'src/sections/klantkaart/view';
 
 // ----------------------------------------------------------------------
 
@@ -11,7 +11,7 @@ export default function KlantkaartCustomerPage() {
         <title> Dashboard: Klantkaart van klant</title>
       </Helmet>
 
-      <CustomerView />
+      <CrmCustomerView />
     </>
   );
 }

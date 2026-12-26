@@ -3,11 +3,15 @@ import axiosInstance from 'src/utils/axios';
 import {
   Page,
   Summary,
+  CrmPage,
   Contract,
   CardPage,
   Template,
+  CrmDetail,
+  CrmProfit,
   AuditEntry,
   CardStatus,
+  CrmPreview,
   ContractPage,
   TemplateKind,
   CustomerMatch,
@@ -47,8 +51,31 @@ export const fetchCustomer = (id: string | number) => get<CustomerDetail>(`/cust
 export const setCardStatus = (userId: number, status: CardStatus, reason?: string) =>
   post<CustomerDetail>(`/customers/${userId}/card-status/`, { status, reason });
 
-export const addNote = (userId: number, text: string) =>
-  post<CustomerDetail>(`/customers/${userId}/notes/`, { text });
+export const addNote = (
+  userId: number,
+  text: string,
+  extra?: { kind: string; happened_on: string }
+) => post<CustomerDetail>(`/customers/${userId}/notes/`, { text, ...extra });
+
+export const fetchCrmList = (params: Query) => get<CrmPage>('/crm/', params);
+
+export const fetchCrmCustomer = (id: string | number) => get<CrmDetail>(`/crm/${id}/`);
+
+export const updateCrmCustomer = async (id: number, body: object): Promise<CrmDetail> =>
+  (await axiosInstance.patch(`${ROOT}/crm/${id}/`, body)).data;
+
+export const saveFollowUp = (
+  id: number,
+  body: { title: string; due_on: string; assignee: number | null }
+) => post<CrmDetail>(`/crm/${id}/follow-up/`, body);
+
+export const finishFollowUp = async (id: number): Promise<CrmDetail> =>
+  (await axiosInstance.delete(`${ROOT}/crm/${id}/follow-up/`)).data;
+
+export const fetchProfit = (id: number, password: string) =>
+  post<CrmProfit>(`/crm/${id}/profit/`, { password });
+
+export const fetchPreview = (id: string | number) => get<CrmPreview>(`/crm/${id}/preview/`);
 
 export const fetchTurnover = () => get<TurnoverOverview>('/turnover/');
 

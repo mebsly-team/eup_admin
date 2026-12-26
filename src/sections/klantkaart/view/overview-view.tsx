@@ -34,7 +34,7 @@ function CustomerLink({ id, name }: { id: number; name: string }) {
   return (
     <Link
       component={RouterLink}
-      href={paths.dashboard.klantkaart.customer(id)}
+      href={paths.dashboard.klantkaart.customerProgram(id)}
       color="inherit"
       variant="subtitle2"
     >
@@ -44,7 +44,7 @@ function CustomerLink({ id, name }: { id: number; name: string }) {
 }
 
 function queueContent(item: QueueItem) {
-  const href = paths.dashboard.klantkaart.customer(item.customer.id);
+  const href = paths.dashboard.klantkaart.customerProgram(item.customer.id);
 
   if (item.kind === 'threshold') {
     const year = item.cycle.year === new Date().getFullYear() ? '' : ` in ${item.cycle.year}`;
@@ -158,7 +158,7 @@ export default function OverviewView() {
   return (
     <>
       <PageHead
-        title="Klantkaart"
+        title="Partnerprogramma"
         lead="Kaarten voor zakelijke klanten, gekoppeld aan het bestaande klantnummer."
       />
 

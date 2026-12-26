@@ -172,12 +172,16 @@ export function useNavData() {
                       title: 'Klantkaart',
                       path: paths.dashboard.klantkaart.root,
                       children: [
-                        { title: 'Overzicht', path: paths.dashboard.klantkaart.root },
+                        {
+                          title: 'Klanten',
+                          path: paths.dashboard.klantkaart.root,
+                          // A customer's own pages belong to this entry.
+                          activePaths: [`${paths.dashboard.klantkaart.root}/klant`],
+                        },
+                        { title: 'Partnerprogramma', path: paths.dashboard.klantkaart.program },
                         {
                           title: 'Klantkaarten',
                           path: paths.dashboard.klantkaart.cards,
-                          // A customer's card page belongs to this entry.
-                          activePaths: [`${paths.dashboard.klantkaart.root}/klant`],
                         },
                         { title: 'Omzet en korting', path: paths.dashboard.klantkaart.turnover },
                         {

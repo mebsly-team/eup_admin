@@ -102,7 +102,7 @@ export default function ContractsTable({
                     <TableCell>
                       <Link
                         component={RouterLink}
-                        href={paths.dashboard.klantkaart.customer(who(row).id)}
+                        href={paths.dashboard.klantkaart.customerProgram(who(row).id)}
                         color="inherit"
                         variant="subtitle2"
                       >

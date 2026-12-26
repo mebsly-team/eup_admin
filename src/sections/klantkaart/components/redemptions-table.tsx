@@ -61,7 +61,7 @@ export default function RedemptionsTable({ redemptions, withCustomer }: Props) {
                     {row.customer && (
                       <Link
                         component={RouterLink}
-                        href={`${paths.dashboard.klantkaart.customer(row.customer.id)}?tab=omzet`}
+                        href={`${paths.dashboard.klantkaart.customerProgram(row.customer.id)}?tab=omzet`}
                         color="inherit"
                         variant="subtitle2"
                       >

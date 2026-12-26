@@ -818,7 +818,7 @@ export default function UserNewEditForm({ currentUser }: Props) {
         {/* Follows the saved type, not the unsaved form value. */}
         {klantkaartEnabled &&
           currentUser &&
-          !['particular', 'admin'].includes(currentUser.type || 'particular') && (
+          currentUser.type !== 'admin' && (
             <Button
               component={RouterLink}
               href={paths.dashboard.klantkaart.customer(currentUser.id)}
