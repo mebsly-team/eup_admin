@@ -184,6 +184,7 @@ export default function RedeemDialog({
                       <TableCell>Datum</TableCell>
                       <TableCell>Factuur</TableCell>
                       <TableCell align="right">Bedrag</TableCell>
+                      <TableCell>Betalen t/m</TableCell>
                       <TableCell>Betaald</TableCell>
                     </TableRow>
                   </TableHead>
@@ -207,6 +208,9 @@ export default function RedeemDialog({
                         </TableCell>
                         <TableCell align="right" sx={amountSx}>
                           {euro(event.amount_cents)}
+                        </TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          {nlDate(event.order?.pay_by)}
                         </TableCell>
                         <TableCell>
                           {event.order && <PaidLabel paid={event.order.is_paid} />}
@@ -239,7 +243,7 @@ export default function RedeemDialog({
                 onChange={(event) => setChecked(event.target.checked)}
               />
             }
-            label={`Ik heb de betalingen gecontroleerd: alle facturen van deze ronde zijn binnen ${turnover.rules.payment_days} dagen na factuurdatum betaald, of ik ken de korting bij uitzondering toch toe.`}
+            label="Ik heb de betalingen gecontroleerd: alle facturen van deze ronde zijn op tijd betaald, of ik ken de korting bij uitzondering toch toe."
           />
 
           <ReasonField value={reason} onChange={setReason} invalid={invalidField === 'reason'} />

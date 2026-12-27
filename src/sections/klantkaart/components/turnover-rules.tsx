@@ -47,10 +47,10 @@ const list = (rules: TurnoverRules): Rule[] => [
     )} exclusief btw. De klant krijgt een creditfactuur.`,
   },
   {
-    title: `Betaling binnen ${rules.payment_days} dagen`,
+    title: 'Betaling uiterlijk op de vervaldatum',
     value: 'Voorwaarde voor de korting',
     state: 'manual',
-    text: 'Er is geen betaaldatum in het systeem: controleer bij het toekennen zelf wanneer de facturen zijn betaald. U mag bij uitzondering toch toekennen.',
+    text: `Ligt de vervaldatum minder dan ${rules.payment_days} dagen na de factuurdatum, dan geldt ${rules.payment_days} dagen. Er is geen betaaldatum in het systeem: controleer bij het toekennen zelf wanneer de facturen zijn betaald. U mag bij uitzondering toch toekennen.`,
   },
   {
     title: 'Jaarovergang',

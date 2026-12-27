@@ -308,7 +308,7 @@ function BonusLevels({ rules, total }: { rules: TurnoverRules; total: number }) 
       <Typography sx={{ mt: 1.5, fontSize: 13, color: 'text.secondary' }}>
         De bonussen tellen bij elkaar op; na{' '}
         {last.name} geeft elke volgende {euro(rules.threshold_cents, true)} opnieuw{' '}
-        {percent(last.rate)}. Voorwaarde: elke factuur van de ronde is binnen {rules.payment_days} dagen
+        {percent(last.rate)}. Voorwaarde: elke factuur van de ronde is uiterlijk op de vervaldatum
         betaald. Alle bedragen excl. btw.
       </Typography>
     </Panel>

@@ -94,6 +94,7 @@ export type TurnoverRules = {
   base: string;
   base_label: string;
   round_rates: { round: number; rate: string; discount_cents: number }[];
+  /** A due date sooner than this many days after the invoice is stretched to it. */
   payment_days: number;
   counts_when: string;
 };
@@ -107,7 +108,14 @@ export type TurnoverEvent = {
   amount_cents: number;
   late: boolean;
   cycle: CycleRef;
-  order: { id: number; invoice_number: string; status: string; is_paid: boolean } | null;
+  order: {
+    id: number;
+    invoice_number: string;
+    status: string;
+    is_paid: boolean;
+    /** The last day a payment counts for the discount. */
+    pay_by: string | null;
+  } | null;
 };
 
 export type Redemption = {
