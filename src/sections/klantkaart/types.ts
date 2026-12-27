@@ -293,7 +293,8 @@ export type CrmRow = CustomerRef & {
 
 export type CrmPage = Page<CrmRow> & {
   branches: string[];
-  /** From this turnover of the last 12 months, in cents. */
+  year: number;
+  /** From this turnover in the calendar year, in cents. */
   level_limits: Record<Exclude<CrmLevel, 'standard'>, number>;
 };
 
@@ -317,6 +318,7 @@ export type CrmCustomer = Customer & {
   customer_percentage: string | null;
   payment_termin: string;
   term_days: number;
+  direct_debit: boolean;
   credit_limit_cents: number;
   registered_at: string | null;
   registered_at_estimated: boolean;
@@ -357,10 +359,26 @@ export type CrmContact = {
   text: string;
 };
 
+export type CrmProduct = {
+  id: number;
+  title: string;
+  orders: number;
+  /** Day of the latest order it was in; the price and the package are from then. */
+  last: string;
+  price_cents: number;
+  unit: string;
+  pieces: number;
+  ean: string;
+  image: string;
+  /** Still for sale. */
+  available: boolean;
+};
+
 export type CrmDetail = {
   today: string;
   customer: CrmCustomer;
   card_status: CardStatus | null;
+  program_rules: TurnoverRules;
   level: CrmLevel;
   activity: CrmActivity;
   turnover: {
@@ -380,7 +398,7 @@ export type CrmDetail = {
   outstanding: { open_cents: number; late_cents: number; credit_cents: number };
   orders: CrmOrder[];
   invoices: CrmInvoice[];
-  products: { id: number; title: string; orders: number; last: string }[];
+  products: CrmProduct[];
   contacts: CrmContact[];
   follow_up: CrmFollowUp | null;
   history: { id: string; date: string; actor: string; lines: string[] }[];

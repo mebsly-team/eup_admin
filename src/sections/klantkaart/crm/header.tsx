@@ -43,7 +43,7 @@ export function Crumbs({ last }: { last?: React.ReactNode }) {
   );
 }
 
-const initials = (name: string) => {
+export const initials = (name: string) => {
   const words = name.split(/[\s.]+/).filter((word) => /^[\p{L}\d]/u.test(word));
   return words
     .slice(0, 2)

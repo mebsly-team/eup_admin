@@ -2,16 +2,15 @@ import { useState } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 
 import Box from '@mui/material/Box';
-import Tab from '@mui/material/Tab';
-import Tabs from '@mui/material/Tabs';
 
 import { paths } from 'src/routes/paths';
 
 import { Panel } from '../crm/ui';
+import TabBar from '../crm/tab-bar';
 import { Open } from '../crm/panels';
 import { useLoad } from '../use-load';
+import { CrmTheme } from '../crm/theme';
 import { fetchCrmCustomer } from '../api';
-import { tone, CrmTheme } from '../crm/theme';
 import { DataState } from '../components/states';
 import CustomerFilter from '../crm/customer-filter';
 import CustomerHeader, { Crumbs } from '../crm/header';
@@ -88,29 +87,7 @@ function CustomerContent({ id }: { id: string }) {
       <Crumbs last={<span>{data.customer.relation_code ?? data.customer.name}</span>} />
       <CustomerHeader data={data} open={setDialog} />
 
-      <Tabs
-        value={tab}
-        onChange={(_, next) => goTo(next)}
-        variant="scrollable"
-        scrollButtons="auto"
-        aria-label="Onderdelen van deze klant"
-        sx={{
-          my: 2.5,
-          borderBottom: (theme) => `1px solid ${tone(theme).line}`,
-          '& .MuiTab-root': {
-            fontSize: 14,
-            fontWeight: 600,
-            minHeight: 48,
-            '&:not(:last-of-type)': { mr: { xs: 2.5, md: 3 } },
-          },
-          '& .MuiTab-root.Mui-selected': { color: 'primary.main' },
-          '& .MuiTabs-indicator': { bgcolor: 'primary.main' },
-        }}
-      >
-        {TABS.map(([key, label]) => (
-          <Tab key={key} value={key} label={label} />
-        ))}
-      </Tabs>
+      <TabBar value={tab} onChange={(next) => goTo(next)} tabs={TABS} />
 
       {error && (
         <Box sx={{ mb: 2 }}>

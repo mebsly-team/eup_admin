@@ -62,10 +62,10 @@ function Filter({
   );
 }
 
-function levelNote({ level_limits: limits }: CrmPage) {
-  return `Niveau op omzet excl. btw in de laatste 12 maanden: Goud vanaf ${money(
-    limits.gold
-  )}, Zilver vanaf ${money(limits.silver)}, Brons vanaf ${money(limits.bronze)}.`;
+function levelNote({ level_limits: limits, year }: CrmPage) {
+  return `Niveau op gefactureerde omzet excl. btw in ${year}, met de drempels van het partnerprogramma: Brons ${money(
+    limits.bronze
+  )}, Zilver ${money(limits.silver)}, Goud ${money(limits.gold)}.`;
 }
 
 /** Find customers by branch, level and activity. The filters live in the address. */

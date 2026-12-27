@@ -32,7 +32,7 @@ function ModuleNav({ summary }: { summary: Summary }) {
     {
       label: 'Klantkaarten',
       href: klantkaart.cards,
-      active: path === klantkaart.cards || path.startsWith(`${klantkaart.root}/klant/`),
+      active: path === klantkaart.cards,
       count: summary.counts.pending,
     },
     {
@@ -116,8 +116,7 @@ export default function KlantkaartLayout() {
   // The customer screens use the full width; the menu belongs to the partner programme.
   const { root } = paths.dashboard.klantkaart;
   const path = pathname.replace(/\/$/, '');
-  const isCustomerScreen =
-    path === root || (path.startsWith(`${root}/klant/`) && !path.endsWith('/partnerprogramma'));
+  const isCustomerScreen = path === root || path.startsWith(`${root}/klant/`);
 
   const renderContent = () => {
     if (context && isCustomerScreen) {

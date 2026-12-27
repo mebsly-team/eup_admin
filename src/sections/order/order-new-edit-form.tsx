@@ -253,6 +253,7 @@ export default function OrderNewEditForm({ currentOrder }: Props) {
     };
 
     // `?customer=<id>`: a new order started from the customer's klantkaart.
+    // `&product=<id>&ean=<ean>` adds that product (order again).
     const [searchParams] = useSearchParams();
     const linkedCustomerId = currentOrder ? null : searchParams.get('customer');
     useEffect(() => {
@@ -264,6 +265,11 @@ export default function OrderNewEditForm({ currentOrder }: Props) {
                 if (!getValues('customer')) {
                     setValue('customer', data);
                     if (data.site_source) setValue('source_host', data.site_source);
+                    const linkedEan = searchParams.get('ean');
+                    if (linkedEan) {
+                        setValue('eanSearch', linkedEan);
+                        handleEanSearch(Number(searchParams.get('product')) || undefined);
+                    }
                 }
             })
             .catch(() => enqueueSnackbar('Klant kon niet worden geladen', { variant: 'error' }));
@@ -368,7 +374,8 @@ export default function OrderNewEditForm({ currentOrder }: Props) {
         }
     };
 
-    const handleEanSearch = async () => {
+    // Packages can share an EAN; `onlyId` keeps the one that was asked for.
+    const handleEanSearch = async (onlyId?: number) => {
         const eanValue = getValues('eanSearch');
         if (!eanValue) {
             enqueueSnackbar(t('please_enter_ean'), { variant: 'warning' });
@@ -386,8 +393,11 @@ export default function OrderNewEditForm({ currentOrder }: Props) {
             const userParam = customer?.id ? `&user_id=${customer.id}` : '';
             const response = await axiosInstance.get(`/products/?ean=${eanValue}${userParam}`);
             if (response.status === 200) {
-                const products = Array.isArray(response.data) ? response.data :
+                const found = Array.isArray(response.data) ? response.data :
                     response.data.results ? response.data.results : [];
+                const products = onlyId
+                    ? found.filter((product: IProductItem) => Number(product.id) === onlyId)
+                    : found;
 
                 if (products.length > 0) {
                     const customerPercentage = customer?.customer_percentage || 0;
@@ -696,7 +706,7 @@ export default function OrderNewEditForm({ currentOrder }: Props) {
                                     <Grid xs={12} md={4}>
                                         <LoadingButton
                                             variant="contained"
-                                            onClick={handleEanSearch}
+                                            onClick={() => handleEanSearch()}
                                             loading={loading}
                                             sx={{ mt: 1 }}
                                             fullWidth
