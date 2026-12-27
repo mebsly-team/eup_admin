@@ -12,6 +12,7 @@ import { tone } from './theme';
 import { CrmDetail } from '../types';
 import { LEVEL, ACTIVITY } from './format';
 import TurnoverChart from './turnover-chart';
+import { OftenOrdered, ProgramSummary } from './program';
 import { GAP, Empty, Pairs, Panel, Columns } from './ui';
 import { nlDate, nlDateTime, CARD_STATUS } from '../constants';
 import {
@@ -26,7 +27,6 @@ import {
   ProfilePanel,
   FollowUpPanel,
   InvoicesPanel,
-  ProductsPanel,
   OrderBehaviour,
 } from './panels';
 
@@ -37,6 +37,7 @@ export const TABS = [
   ['bestellingen', 'Bestellingen'],
   ['facturen', 'Facturen'],
   ['verkoop', 'Verkoop'],
+  ['partner', 'Partnerprogramma'],
   ['bezoeken', 'Bezoeken & notities'],
   ['gegevens', 'Klantgegevens'],
   ['geschiedenis', 'Geschiedenis'],
@@ -78,6 +79,9 @@ export function OverviewTab({ data, open, reload, goTo }: Props) {
   return (
     <Box sx={{ display: 'grid', gap: GAP, gridTemplateColumns: 'minmax(0, 1fr)' }}>
       <Kpis data={data} />
+      {data.customer.segment === 'b2b' && (
+        <ProgramSummary crm={data} onOpen={() => goTo('partner')} />
+      )}
       <Columns
         main={
           <>
@@ -150,7 +154,7 @@ export function SalesTab({ data }: Props) {
       main={
         <>
           <TurnoverChart data={data} />
-          <ProductsPanel data={data} />
+          <OftenOrdered crm={data} />
         </>
       }
       aside={

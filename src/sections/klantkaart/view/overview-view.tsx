@@ -49,7 +49,7 @@ function queueContent(item: QueueItem) {
   if (item.kind === 'threshold') {
     const year = item.cycle.year === new Date().getFullYear() ? '' : ` in ${item.cycle.year}`;
     return {
-      href: `${href}?tab=omzet`,
+      href,
       button: 'Korting toekennen',
       text: `Drempel bereikt${year}. Saldo ${euro(item.balance_cents)}, ${euro(
         item.carry_cents

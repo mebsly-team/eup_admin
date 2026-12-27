@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import { Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 
 import Box from '@mui/material/Box';
-
-import { paths } from 'src/routes/paths';
 
 import { Panel } from '../crm/ui';
 import TabBar from '../crm/tab-bar';
@@ -11,6 +9,7 @@ import { Open } from '../crm/panels';
 import { useLoad } from '../use-load';
 import { CrmTheme } from '../crm/theme';
 import { fetchCrmCustomer } from '../api';
+import PartnerTab from '../crm/partner-tab';
 import { DataState } from '../components/states';
 import CustomerFilter from '../crm/customer-filter';
 import CustomerHeader, { Crumbs } from '../crm/header';
@@ -29,14 +28,22 @@ import {
 
 // ----------------------------------------------------------------------
 
-// Tabs of the partner programme that used to live at this address.
-const PROGRAM_TABS = ['omzet', 'overeenkomsten', 'notities', 'historie'];
+// Tabs of the former partner screen, and where their content is now.
+const MOVED: Record<string, TabKey> = {
+  aanmelden: 'partner',
+  omzet: 'partner',
+  overeenkomsten: 'partner',
+  producten: 'verkoop',
+  notities: 'bezoeken',
+  historie: 'geschiedenis',
+};
 
 const CONTENT = {
   overzicht: OverviewTab,
   bestellingen: OrdersTab,
   facturen: InvoicesTab,
   verkoop: SalesTab,
+  partner: PartnerTab,
   bezoeken: ContactsTab,
   gegevens: DetailsTab,
   geschiedenis: HistoryTab,
@@ -47,16 +54,11 @@ function CustomerContent({ id }: { id: string }) {
   const [dialog, setDialog] = useState<Parameters<Open>[0] | null>(null);
   const { data, error, loading, reload } = useLoad(`crm-${id}`, () => fetchCrmCustomer(id));
 
-  const requested = params.get('tab');
-  if (requested && PROGRAM_TABS.includes(requested)) {
-    return (
-      <Navigate
-        replace
-        to={`${paths.dashboard.klantkaart.customerProgram(id)}?tab=${requested}`}
-      />
-    );
-  }
-  const tab: TabKey = TABS.find(([key]) => key === requested)?.[0] ?? 'overzicht';
+  const requested = params.get('tab') ?? '';
+  // Consumers cannot have a loyalty card.
+  const tabs = TABS.filter(([key]) => key !== 'partner' || data?.customer.segment === 'b2b');
+  const wanted = MOVED[requested] ?? requested;
+  const tab: TabKey = tabs.find(([key]) => key === wanted)?.[0] ?? 'overzicht';
 
   // A tab starts clean: the filters of the customer list do not travel along.
   const goTo = (next: TabKey, extra: Record<string, string> = {}) =>
@@ -87,7 +89,7 @@ function CustomerContent({ id }: { id: string }) {
       <Crumbs last={<span>{data.customer.relation_code ?? data.customer.name}</span>} />
       <CustomerHeader data={data} open={setDialog} />
 
-      <TabBar value={tab} onChange={(next) => goTo(next)} tabs={TABS} />
+      <TabBar value={tab} onChange={(next) => goTo(next)} tabs={tabs} />
 
       {error && (
         <Box sx={{ mb: 2 }}>

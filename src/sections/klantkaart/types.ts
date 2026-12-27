@@ -387,6 +387,8 @@ export type CrmDetail = {
   customer: CrmCustomer;
   card_status: CardStatus | null;
   program_rules: TurnoverRules;
+  /** The bar: with `counts` it is the turnover of the card, else the year's turnover. */
+  program: { counts: boolean; total_cents: number };
   level: CrmLevel;
   activity: CrmActivity;
   turnover: {

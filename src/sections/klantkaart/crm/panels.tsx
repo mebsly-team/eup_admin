@@ -368,29 +368,6 @@ export function PaymentTerms({ data }: Props) {
 
 // ----------------------------------------------------------------------
 
-export function ProductsPanel({ data }: Props) {
-  return (
-    <Panel title="Meest bestelde producten">
-      {data.products.length ? (
-        <DataTable
-          label="Meest bestelde producten"
-          columns={[
-            { label: 'Artikel' },
-            { label: 'Orders' },
-            { label: 'Laatste bestelling', align: 'right' },
-          ]}
-          rows={data.products.map((product) => ({
-            key: product.id,
-            cells: [product.title, product.orders, nlDate(product.last)],
-          }))}
-        />
-      ) : (
-        <Empty>Deze klant heeft nog niet besteld.</Empty>
-      )}
-    </Panel>
-  );
-}
-
 /** Behind the same password as the finance details of an order. */
 export function ProfitPanel({ data }: Props) {
   const [password, setPassword] = useState('');

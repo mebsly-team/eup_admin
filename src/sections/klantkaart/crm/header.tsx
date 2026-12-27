@@ -43,7 +43,7 @@ export function Crumbs({ last }: { last?: React.ReactNode }) {
   );
 }
 
-export const initials = (name: string) => {
+const initials = (name: string) => {
   const words = name.split(/[\s.]+/).filter((word) => /^[\p{L}\d]/u.test(word));
   return words
     .slice(0, 2)
@@ -165,9 +165,6 @@ export default function CustomerHeader({ data, open }: { data: CrmDetail; open: 
           href={`${order.new}?customer=${customer.id}`}
         >
           Nieuwe order
-        </Button>
-        <Button {...outlined} component={RouterLink} href={klantkaart.customerProgram(customer.id)}>
-          Partnerprogramma
         </Button>
         <Button
           component={RouterLink}

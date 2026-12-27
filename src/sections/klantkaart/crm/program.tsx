@@ -2,9 +2,9 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
-import { alpha } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import CheckIcon from '@mui/icons-material/Check';
+import { alpha, useTheme } from '@mui/material/styles';
 import ImageIcon from '@mui/icons-material/ImageOutlined';
 
 import { paths } from 'src/routes/paths';
@@ -24,17 +24,6 @@ const LEVELS = [
   { name: 'Zilver', color: '#A9B3BF' },
   { name: 'Goud', color: '#DDB13B' },
 ];
-
-const COUNTRY: Record<string, string> = {
-  nl: 'Nederland',
-  netherlands: 'Nederland',
-  be: 'België',
-  belgium: 'België',
-  de: 'Duitsland',
-  germany: 'Duitsland',
-  fr: 'Frankrijk',
-  france: 'Frankrijk',
-};
 
 /** Every full threshold is a step; after the last level each step gives its rate again. */
 function ladder(rules: TurnoverRules) {
@@ -67,33 +56,102 @@ function ladder(rules: TurnoverRules) {
 
 export type ProgramAction = { label: string; onClick: VoidFunction };
 
+/** Parts further down the tab that a button can bring into view. */
+export type ProgramPart = 'kaart' | 'spaarregels';
+
 type Props = {
   crm: CrmDetail;
   detail: CustomerDetail;
   /** The next step for this card, if there is one. */
   action: ProgramAction | null;
-  goTo: (tab: string) => void;
+  show: (part: ProgramPart) => void;
 };
 
-/** Turnover that counts: this year's rounds, or what it would be without a card. */
-export function programTotal(crm: CrmDetail, detail: CustomerDetail) {
-  const counts = detail.card?.status === 'active' || detail.card?.status === 'blocked';
-  const { year } = crm.turnover;
-  const total = counts
-    ? (detail.turnover?.cycles ?? [])
-        .filter((cycle) => cycle.year === year)
-        .reduce((sum, cycle) => sum + cycle.balance_cents, 0)
-    : crm.turnover.to_date_cents;
-  return { counts, total, year };
+function Bar({ percentage, label, track }: { percentage: number; label: string; track: string }) {
+  return (
+    <Box
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(percentage)}
+      sx={{ height: 12, borderRadius: 99, bgcolor: track, position: 'relative' }}
+    >
+      <Box
+        sx={{
+          height: 1,
+          minWidth: 12,
+          borderRadius: 99,
+          position: 'relative',
+          width: `${percentage}%`,
+          transition: 'width 400ms cubic-bezier(0.22, 1, 0.36, 1)',
+          background: 'linear-gradient(90deg, #3FA282, #8EE5BC)',
+          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+          '&::after': {
+            top: 1,
+            right: 1,
+            width: 10,
+            height: 10,
+            content: '""',
+            borderRadius: '50%',
+            position: 'absolute',
+            bgcolor: '#FFFFFF',
+          },
+        }}
+      />
+    </Box>
+  );
 }
 
-function Progress({
-  crm,
-  detail,
-  action,
-  goTo,
-}: Props) {
-  const { counts, total, year } = programTotal(crm, detail);
+/** The small bar on the first tab. */
+export function ProgramSummary({ crm, onOpen }: { crm: CrmDetail; onOpen: VoidFunction }) {
+  const { counts, total_cents: total } = crm.program;
+  const { levels, at } = ladder(crm.program_rules);
+  const state = at(total);
+  const level = levels[Math.min(state.reached, levels.length) - 1];
+  const next = levels[state.reached]?.name ?? 'de volgende bonus';
+
+  return (
+    <Panel
+      title="Partnerprogramma"
+      action={
+        <Button size="small" color="primary" onClick={onOpen} sx={{ mr: -1 }}>
+          Bonus bekijken →
+        </Button>
+      }
+    >
+      <PlainBar percentage={state.progress} label={`Voortgang naar ${next}`} />
+      <Stack
+        direction="row"
+        flexWrap="wrap"
+        useFlexGap
+        columnGap={2}
+        rowGap={0.5}
+        justifyContent="space-between"
+        sx={{ mt: 1.25, fontSize: 13, color: 'text.secondary' }}
+      >
+        <span>
+          <Box component="strong" sx={{ color: 'text.primary' }}>
+            {level ? `${level.name} · ${percent(level.rate)}` : 'Nog geen niveau'}
+          </Box>{' '}
+          · nog {euro(state.goal - total)} tot {next}
+        </span>
+        <span>
+          {counts ? 'Meetellende omzet' : 'Kaart niet actief, telt nog niet mee:'} {euro(total)}
+        </span>
+      </Stack>
+    </Panel>
+  );
+}
+
+function PlainBar(props: { percentage: number; label: string }) {
+  const theme = useTheme();
+  return <Bar {...props} track={tone(theme).barPrevious} />;
+}
+
+function Progress({ crm, action, show }: Omit<Props, 'detail'>) {
+  const { counts, total_cents: total } = crm.program;
+  const { year } = crm.turnover;
   const { levels, at } = ladder(crm.program_rules);
   const state = at(total);
   const level = levels[Math.min(state.reached, levels.length) - 1];
@@ -152,37 +210,11 @@ function Progress({
         {euro(total)}
       </Typography>
 
-      <Box
-        role="progressbar"
-        aria-label={`Voortgang naar ${next ? next.name : 'de volgende bonus'}`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(state.progress)}
-        sx={{ height: 12, borderRadius: 99, bgcolor: '#36575A', position: 'relative' }}
-      >
-        <Box
-          sx={{
-            height: 1,
-            minWidth: 12,
-            borderRadius: 99,
-            position: 'relative',
-            width: `${state.progress}%`,
-            transition: 'width 400ms cubic-bezier(0.22, 1, 0.36, 1)',
-            background: 'linear-gradient(90deg, #3FA282, #8EE5BC)',
-            '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-            '&::after': {
-              top: 1,
-              right: 1,
-              width: 10,
-              height: 10,
-              content: '""',
-              borderRadius: '50%',
-              position: 'absolute',
-              bgcolor: '#FFFFFF',
-            },
-          }}
-        />
-      </Box>
+      <Bar
+        percentage={state.progress}
+        label={`Voortgang naar ${next ? next.name : 'de volgende bonus'}`}
+        track="#36575A"
+      />
 
       <Stack
         direction="row"
@@ -226,7 +258,7 @@ function Progress({
               {action.label}
             </Button>
           )}
-          <Button onClick={() => goTo('omzet')} sx={{ minHeight: 40, color: '#FFFFFF' }}>
+          <Button onClick={() => show('spaarregels')} sx={{ minHeight: 40, color: '#FFFFFF' }}>
             Spaarregels
           </Button>
         </Stack>
@@ -419,28 +451,10 @@ function ProductRow({ product, customerId }: { product: CrmProduct; customerId: 
   );
 }
 
-export function OftenOrdered({
-  crm,
-  limit,
-  onAll,
-}: {
-  crm: CrmDetail;
-  limit?: number;
-  onAll?: VoidFunction;
-}) {
-  const products = crm.products.slice(0, limit);
+export function OftenOrdered({ crm }: { crm: CrmDetail }) {
+  const { products } = crm;
   return (
-    <Panel
-      title="Vaak besteld"
-      action={
-        onAll &&
-        crm.products.length > products.length && (
-          <Button size="small" color="primary" onClick={onAll} sx={{ mr: -1 }}>
-            Alle producten →
-          </Button>
-        )
-      }
-    >
+    <Panel title="Vaak besteld">
       {products.length ? (
         <>
           <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
@@ -461,7 +475,7 @@ export function OftenOrdered({
 
 // ----------------------------------------------------------------------
 
-function Lines({ rows, ruled }: { rows: [string, string][]; ruled?: boolean }) {
+function Lines({ rows }: { rows: [string, string][] }) {
   return (
     <Box component="dl" sx={{ m: 0 }}>
       {rows.map(([label, value]) => (
@@ -470,15 +484,7 @@ function Lines({ rows, ruled }: { rows: [string, string][]; ruled?: boolean }) {
           direction="row"
           justifyContent="space-between"
           spacing={2}
-          sx={(theme) => ({
-            py: 1.25,
-            fontSize: 14,
-            ...(ruled && {
-              borderBottom: `1px solid ${tone(theme).line}`,
-              '&:first-of-type': { pt: 0 },
-              '&:last-of-type': { pb: 0, borderBottom: 0 },
-            }),
-          })}
+          sx={{ py: 1.25, fontSize: 14 }}
         >
           <Box component="dt" sx={{ color: 'text.secondary' }}>
             {label}
@@ -500,7 +506,7 @@ const CARD_PILL = {
   rejected: { text: 'Afgewezen', color: 'red' },
 } as const;
 
-function ProgramPanel({ crm, detail, goTo }: Omit<Props, 'action'>) {
+function ProgramPanel({ crm, detail, show }: Omit<Props, 'action'>) {
   const { card } = detail;
   const pill = card
     ? CARD_PILL[card.status]
@@ -528,7 +534,7 @@ function ProgramPanel({ crm, detail, goTo }: Omit<Props, 'action'>) {
       <Button
         variant="contained"
         color="primary"
-        onClick={() => goTo('aanmelden')}
+        onClick={() => show('kaart')}
         sx={{ mt: 1.5, minHeight: 40 }}
       >
         {card?.status === 'active' && signed ? 'Kaart beheren' : 'Aanmelden & tekenen'}
@@ -537,38 +543,23 @@ function ProgramPanel({ crm, detail, goTo }: Omit<Props, 'action'>) {
   );
 }
 
-export default function ProgramOverview(props: Props) {
-  const { crm, detail, goTo } = props;
-  const { total } = programTotal(crm, detail);
-  const country = crm.customer.address?.country ?? '';
-
+export default function ProgramOverview({ crm, detail, action, show }: Props) {
   return (
     <Columns
       main={
         <>
-          <Progress {...props} />
-          <BonusLevels rules={crm.program_rules} total={total} />
-          <OftenOrdered crm={crm} limit={3} onAll={() => goTo('producten')} />
+          <Progress crm={crm} action={action} show={show} />
+          <BonusLevels rules={crm.program_rules} total={crm.program.total_cents} />
         </>
       }
       aside={
         <>
-          <ProgramPanel crm={crm} detail={detail} goTo={goTo} />
+          <ProgramPanel crm={crm} detail={detail} show={show} />
           {/* The rule of the checkout: orders/pricing.py in the backend. */}
           <Panel title="Zakelijke levering">
             <Typography sx={{ fontSize: 14 }}>
               Gratis bezorging bij een order boven € 40 excl. btw, tot 15 kg en 60 liter.
             </Typography>
-          </Panel>
-          <Panel title="Klantgegevens">
-            <Lines
-              ruled
-              rows={[
-                ['Klantgroep', detail.customer.segment === 'b2c' ? 'Particulier' : 'Zakelijk'],
-                ['Land', COUNTRY[country.toLowerCase()] ?? (country || 'Niet ingevuld')],
-                ['Automatische incasso', crm.customer.direct_debit ? 'Ja' : 'Nee'],
-              ]}
-            />
           </Panel>
         </>
       }

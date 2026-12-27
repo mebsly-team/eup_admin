@@ -84,7 +84,7 @@ export const paths = {
       program: `${ROOTS.DASHBOARD}/klantkaart/partnerprogramma`,
       customer: (id: number | string) => `${ROOTS.DASHBOARD}/klantkaart/klant/${id}`,
       customerProgram: (id: number | string) =>
-        `${ROOTS.DASHBOARD}/klantkaart/klant/${id}/partnerprogramma`,
+        `${ROOTS.DASHBOARD}/klantkaart/klant/${id}?tab=partner`,
       customerPreview: (id: number | string) =>
         `${ROOTS.DASHBOARD}/klantkaart/klant/${id}/klantweergave`,
       turnover: `${ROOTS.DASHBOARD}/klantkaart/omzet`,

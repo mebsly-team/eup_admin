@@ -1,17 +1,19 @@
-import { Helmet } from 'react-helmet-async';
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 
-import { CustomerView } from 'src/sections/klantkaart/view';
+import { paths } from 'src/routes/paths';
 
 // ----------------------------------------------------------------------
 
+/** The former partner screen is a tab of the customer card; old links lead there. */
 export default function KlantkaartCustomerProgramPage() {
-  return (
-    <>
-      <Helmet>
-        <title> Dashboard: Partnerprogramma van klant</title>
-      </Helmet>
+  const { id = '' } = useParams();
+  const [params] = useSearchParams();
+  const tab = params.get('tab') || 'partner';
 
-      <CustomerView />
-    </>
+  return (
+    <Navigate
+      replace
+      to={`${paths.dashboard.klantkaart.customer(id)}?tab=${encodeURIComponent(tab === 'overzicht' ? 'partner' : tab)}`}
+    />
   );
 }
