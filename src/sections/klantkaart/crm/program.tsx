@@ -1,15 +1,10 @@
-import { useState } from 'react';
-
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import { alpha } from '@mui/material/styles';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import CheckIcon from '@mui/icons-material/Check';
-import ButtonBase from '@mui/material/ButtonBase';
-import EditIcon from '@mui/icons-material/EditOutlined';
 import ImageIcon from '@mui/icons-material/ImageOutlined';
 
 import { paths } from 'src/routes/paths';
@@ -97,30 +92,20 @@ function Progress({
   detail,
   action,
   goTo,
-  test,
-  onTest,
-}: Props & { test: number | null; onTest: (cents: number | null) => void }) {
-  const [editing, setEditing] = useState(false);
-  const [input, setInput] = useState('');
+}: Props) {
   const { counts, total, year } = programTotal(crm, detail);
   const { levels, at } = ladder(crm.program_rules);
-  const amount = test ?? total;
-  const state = at(amount);
+  const state = at(total);
   const level = levels[Math.min(state.reached, levels.length) - 1];
   const next = levels[state.reached];
 
-  let label = 'Meetellende omzet excl. btw';
-  if (test !== null) label = 'Testbedrag excl. btw, er wordt niets opgeslagen';
-  else if (!counts) label = `Omzet ${year} excl. btw, telt pas mee zodra de kaart actief is`;
-
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
-    // Dutch notation: a dot groups thousands, a comma starts the cents.
-    const value = Number(input.replace(/[€\s.]/g, '').replace(',', '.'));
-    if (!input.trim() || !Number.isFinite(value) || value < 0) return;
-    onTest(Math.round(value * 100));
-    setEditing(false);
-  };
+  const label = counts
+    ? 'Meetellende omzet excl. btw'
+    : `Omzet ${year} excl. btw, telt pas mee zodra de kaart actief is`;
+  let bonus = { label: 'Bereikte bonus', cents: state.bonus };
+  if (state.reached === 0) bonus = { label: `Bonus bij ${next.name}`, cents: state.nextBonus };
+  // Turnover from before the card was active never gives a bonus.
+  else if (!counts) bonus = { label: 'Bonus zonder actieve kaart', cents: 0 };
 
   return (
     <Box
@@ -153,64 +138,19 @@ function Progress({
 
       <Typography sx={{ mt: 1.25, fontSize: 13, color: '#C9D6D5' }}>{label}</Typography>
 
-      <Stack
-        direction="row"
-        flexWrap="wrap"
-        useFlexGap
-        spacing={1}
-        alignItems="center"
-        justifyContent="space-between"
-        sx={{ my: 1, minHeight: 48 }}
+      <Typography
+        component="p"
+        sx={{
+          mt: 0.5,
+          mb: 1.5,
+          fontWeight: 700,
+          lineHeight: 1.3,
+          fontSize: { xs: 24, sm: 30 },
+          fontVariantNumeric: 'tabular-nums',
+        }}
       >
-        {editing ? (
-          <Stack component="form" direction="row" spacing={1} onSubmit={submit}>
-            <TextField
-              autoFocus
-              size="small"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              placeholder="30.000"
-              inputProps={{ inputMode: 'decimal', 'aria-label': 'Testbedrag in euro' }}
-              sx={{
-                width: 150,
-                borderRadius: 1,
-                bgcolor: '#FFFFFF',
-                '& input': { color: '#17282E' },
-              }}
-            />
-            <Button type="submit" sx={{ color: '#17282E', bgcolor: '#7FE3B4' }}>
-              Testen
-            </Button>
-          </Stack>
-        ) : (
-          <Typography
-            component="p"
-            sx={{
-              fontWeight: 700,
-              lineHeight: 1.3,
-              fontSize: { xs: 24, sm: 30 },
-              fontVariantNumeric: 'tabular-nums',
-            }}
-          >
-            {euro(amount)}
-          </Typography>
-        )}
-        <Button
-          size="small"
-          startIcon={test === null ? <EditIcon /> : undefined}
-          onClick={() => {
-            if (test === null) setEditing(!editing);
-            else {
-              onTest(null);
-              setEditing(false);
-            }
-          }}
-          sx={{ color: '#A9EBCF' }}
-        >
-          {test !== null && 'Terug naar echte omzet'}
-          {test === null && (editing ? 'Annuleren' : 'Bedrag testen')}
-        </Button>
-      </Stack>
+        {euro(total)}
+      </Typography>
 
       <Box
         role="progressbar"
@@ -251,7 +191,7 @@ function Progress({
         sx={{ mt: 1.25, fontSize: 13 }}
       >
         <Box component="span" sx={{ color: '#C9D6D5' }}>
-          Nog {euro(state.goal - amount)} tot {next ? next.name : 'de volgende bonus'}
+          Nog {euro(state.goal - total)} tot {next ? next.name : 'de volgende bonus'}
         </Box>
         <strong>{Math.floor(state.progress)}%</strong>
       </Stack>
@@ -266,11 +206,9 @@ function Progress({
         sx={{ mt: 2 }}
       >
         <Typography sx={{ fontSize: 13, color: '#C9D6D5' }}>
-          {state.reached > 0
-            ? `${counts && test === null ? 'Bereikte bonus' : 'Voorbeeldbonus'} `
-            : `Bonus bij ${next.name} `}
+          {bonus.label}{' '}
           <Box component="strong" sx={{ ml: 0.5, fontSize: 17, color: '#FFFFFF' }}>
-            {euro(state.reached > 0 ? state.bonus : state.nextBonus, true)}
+            {euro(bonus.cents, true)}
           </Box>
         </Typography>
         <Stack direction="row" flexWrap="wrap" useFlexGap spacing={0.5}>
@@ -299,23 +237,19 @@ function Progress({
 
 // ----------------------------------------------------------------------
 
-function BonusLevels({
-  rules,
-  amount,
-  onTest,
-}: {
-  rules: TurnoverRules;
-  amount: number;
-  onTest: (cents: number) => void;
-}) {
+function BonusLevels({ rules, total }: { rules: TurnoverRules; total: number }) {
   const { levels, at } = ladder(rules);
-  const reached = Math.min(at(amount).reached, levels.length);
+  const reached = Math.min(at(total).reached, levels.length);
   const last = levels[levels.length - 1];
 
   return (
     <Panel title="Bonus per niveau">
       <Box
+        component="ul"
         sx={{
+          m: 0,
+          p: 0,
+          listStyle: 'none',
           gap: { xs: 0.75, sm: 1 },
           display: 'grid',
           gridTemplateColumns: `repeat(${levels.length}, minmax(0, 1fr))`,
@@ -324,20 +258,17 @@ function BonusLevels({
         {levels.map((level, index) => {
           const current = index === reached - 1;
           return (
-            <ButtonBase
+            <Box
+              component="li"
               key={level.name}
-              aria-pressed={current}
-              onClick={() => onTest(level.from)}
+              aria-current={current ? 'step' : undefined}
               sx={(theme) => ({
                 py: 1.5,
                 px: 0.5,
-                display: 'block',
                 borderRadius: '8px',
                 textAlign: 'center',
-                fontFamily: 'inherit',
                 bgcolor: current ? tone(theme).panel : 'transparent',
                 border: `1px solid ${current ? tone(theme).panelLine : tone(theme).line}`,
-                '&:hover, &:focus-visible': { borderColor: 'primary.main' },
               })}
             >
               <Box
@@ -370,12 +301,12 @@ function BonusLevels({
               >
                 {percent(level.rate)} · {euro(level.discount_cents, true)}
               </Typography>
-            </ButtonBase>
+            </Box>
           );
         })}
       </Box>
       <Typography sx={{ mt: 1.5, fontSize: 13, color: 'text.secondary' }}>
-        Klik op een niveau om het drempelbedrag te testen. De bonussen tellen bij elkaar op; na{' '}
+        De bonussen tellen bij elkaar op; na{' '}
         {last.name} geeft elke volgende {euro(rules.threshold_cents, true)} opnieuw{' '}
         {percent(last.rate)}. Voorwaarde: elke factuur van de ronde is binnen {rules.payment_days} dagen
         betaald. Alle bedragen excl. btw.
@@ -608,7 +539,6 @@ function ProgramPanel({ crm, detail, goTo }: Omit<Props, 'action'>) {
 
 export default function ProgramOverview(props: Props) {
   const { crm, detail, goTo } = props;
-  const [test, setTest] = useState<number | null>(null);
   const { total } = programTotal(crm, detail);
   const country = crm.customer.address?.country ?? '';
 
@@ -616,8 +546,8 @@ export default function ProgramOverview(props: Props) {
     <Columns
       main={
         <>
-          <Progress {...props} test={test} onTest={setTest} />
-          <BonusLevels rules={crm.program_rules} amount={test ?? total} onTest={setTest} />
+          <Progress {...props} />
+          <BonusLevels rules={crm.program_rules} total={total} />
           <OftenOrdered crm={crm} limit={3} onAll={() => goTo('producten')} />
         </>
       }
