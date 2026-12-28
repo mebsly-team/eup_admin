@@ -5,7 +5,6 @@ import Link from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
-import LinearProgress from '@mui/material/LinearProgress';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
@@ -17,7 +16,8 @@ import { Crumbs } from '../crm/header';
 import { CrmTheme } from '../crm/theme';
 import { DataState } from '../components/states';
 import { Empty, Pairs, Panel, Columns } from '../crm/ui';
-import { euro, nlDate, percent, CARD_STATUS, CONTRACT_STATUS } from '../constants';
+import { standing, CheckpointBar } from '../crm/program';
+import { euro, nlDate, CARD_STATUS, CONTRACT_STATUS } from '../constants';
 
 // ----------------------------------------------------------------------
 
@@ -27,9 +27,7 @@ function CardPanel({ data }: { data: CrmPreview }) {
     return (
       <Panel title="Mijn klantkaart">
         <Empty>
-          {data.can_request
-            ? 'De klant heeft nog geen klantkaart en kan er zelf een aanvragen.'
-            : 'De klant heeft geen klantkaart en kan er nu geen aanvragen.'}
+          Dit account heeft geen klantkaart.
         </Empty>
       </Panel>
     );
@@ -49,23 +47,26 @@ function CardPanel({ data }: { data: CrmPreview }) {
 }
 
 function ProgressPanel({ data }: { data: CrmPreview }) {
-  const { turnover: t } = data;
-  if (!t) return null;
+  const { program } = data;
+  if (!data.card) return null;
+  const { passed, next } = standing(program);
+
   return (
-    <Panel title={`Omzet ${t.year}, ronde ${t.cycle_number}`}>
-      <Typography sx={{ fontSize: 22, fontWeight: 700 }}>{euro(t.balance_cents)}</Typography>
-      <LinearProgress
-        variant="determinate"
-        aria-label="Voortgang naar de drempel"
-        value={Math.max(0, Math.min(100, (t.balance_cents / t.threshold_cents) * 100))}
-        sx={{ my: 1.5, height: 8, borderRadius: 99 }}
-      />
-      <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
-        {t.remaining_cents > 0
-          ? `Nog ${euro(t.remaining_cents)} tot ${percent(t.round_rate)} korting (${euro(
-              t.round_discount_cents
-            )}).`
-          : `Drempel bereikt: ${percent(t.round_rate)} korting (${euro(t.round_discount_cents)}).`}
+    <Panel title={`Omzet ${program.year}`}>
+      <Typography sx={{ mb: 2, fontSize: 22, fontWeight: 700 }}>
+        {euro(program.total_cents)}
+      </Typography>
+      <Box sx={{ px: 1 }}>
+        <CheckpointBar program={program} />
+      </Box>
+      <Typography sx={{ mt: 1, fontSize: 14, color: 'text.secondary' }}>
+        {passed} van {program.checkpoints.length} checkpoints bereikt.{' '}
+        {next
+          ? `Nog ${euro(Math.max(0, next.at_cents - program.total_cents))} tot ${euro(
+              next.bonus_cents,
+              true
+            )} bonus.`
+          : 'Alle checkpoints van dit jaar zijn bereikt.'}
       </Typography>
     </Panel>
   );
@@ -111,18 +112,16 @@ export default function CustomerPreviewView() {
             </>
           }
           aside={
-            <Panel title="Overeenkomsten">
-              {data.contracts.length ? (
+            data.contracts.length > 0 && (
+              <Panel title="Eerder gegeven akkoord">
                 <Pairs
                   rows={data.contracts.map((contract) => [
                     `${contract.title}, versie ${contract.version}`,
                     CONTRACT_STATUS[contract.status].label,
                   ])}
                 />
-              ) : (
-                <Empty>Geen overeenkomsten.</Empty>
-              )}
-            </Panel>
+              </Panel>
+            )
           }
         />
       ) : (

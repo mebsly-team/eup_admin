@@ -4,8 +4,8 @@ import { useBoolean } from 'src/hooks/use-boolean';
 import { useResponsive } from 'src/hooks/use-responsive';
 import { useErrorRefresh } from 'src/hooks/use-error-refresh';
 
-import { useSettingsContext } from 'src/components/settings';
 import ErrorRefresh from 'src/components/error-refresh';
+import { useSettingsContext } from 'src/components/settings';
 
 import Main from './main';
 import Header from './header';

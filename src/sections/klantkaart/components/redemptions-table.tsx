@@ -14,7 +14,7 @@ import { TableHeadCustom } from 'src/components/table';
 
 import { EmptyState } from './states';
 import { Redemption } from '../types';
-import { euro, nlDate, percent } from '../constants';
+import { euro, nlDate } from '../constants';
 
 // ----------------------------------------------------------------------
 
@@ -29,8 +29,8 @@ export default function RedemptionsTable({ redemptions, withCustomer }: Props) {
   if (!redemptions.length) {
     return (
       <EmptyState
-        title="Nog geen korting toegekend"
-        text="Een toekenning sluit de ronde en staat daarna hier."
+        title="Nog geen bonus toegekend"
+        text="Een toegekende bonus staat daarna hier."
       />
     );
   }
@@ -38,11 +38,9 @@ export default function RedemptionsTable({ redemptions, withCustomer }: Props) {
   const head = [
     { id: 'date', label: 'Datum' },
     ...(withCustomer ? [{ id: 'customer', label: 'Klant' }] : []),
-    { id: 'cycle', label: 'Ronde' },
-    { id: 'closed', label: 'Gesloten op', align: 'right' },
-    { id: 'carry', label: 'Meegenomen', align: 'right' },
-    { id: 'rate', label: 'Tarief' },
-    { id: 'discount', label: 'Korting', align: 'right' },
+    { id: 'cycle', label: 'Checkpoint' },
+    { id: 'carry', label: 'Telt door', align: 'right' },
+    { id: 'discount', label: 'Bonus', align: 'right' },
     { id: 'actor', label: 'Door' },
     { id: 'reason', label: 'Reden' },
   ];
@@ -50,7 +48,7 @@ export default function RedemptionsTable({ redemptions, withCustomer }: Props) {
   return (
     <TableContainer sx={{ overflow: 'unset' }}>
       <Scrollbar>
-        <Table sx={{ minWidth: 960 }}>
+        <Table sx={{ minWidth: 760 }}>
           <TableHeadCustom headLabel={head} />
           <TableBody>
             {redemptions.map((row) => (
@@ -74,12 +72,8 @@ export default function RedemptionsTable({ redemptions, withCustomer }: Props) {
                   {row.year} / {row.cycle_number}
                 </TableCell>
                 <TableCell align="right" sx={amountSx}>
-                  {euro(row.closed_cents)}
-                </TableCell>
-                <TableCell align="right" sx={amountSx}>
                   {euro(row.carry_cents)}
                 </TableCell>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>{percent(row.rate)}</TableCell>
                 <TableCell align="right" sx={amountSx}>
                   {row.discount_cents === null ? (
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>

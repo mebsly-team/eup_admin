@@ -2,7 +2,6 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
-import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
@@ -50,10 +49,10 @@ function queueContent(item: QueueItem) {
     const year = item.cycle.year === new Date().getFullYear() ? '' : ` in ${item.cycle.year}`;
     return {
       href,
-      button: 'Korting toekennen',
-      text: `Drempel bereikt${year}. Saldo ${euro(item.balance_cents)}, ${euro(
+      button: 'Bonus toekennen',
+      text: `Checkpoint ${item.cycle.number} bereikt${year}. ${euro(
         item.carry_cents
-      )} gaat mee naar de volgende ronde.`,
+      )} telt door naar het volgende checkpoint.`,
     };
   }
   if (item.kind === 'card') {
@@ -139,19 +138,14 @@ export default function OverviewView() {
       href: `${klantkaart.cards}?status=active`,
     },
     {
-      label: 'Wacht op goedkeuring',
-      value: summary.counts.pending,
-      href: `${klantkaart.cards}?status=pending`,
-    },
-    {
-      label: 'Drempel bereikt',
+      label: 'Checkpoint bereikt, bonus toe te kennen',
       value: summary.thresholds_reached,
       href: klantkaart.turnover,
     },
     {
-      label: 'Overeenkomsten wacht op akkoord',
-      value: summary.contracts_awaiting,
-      href: `${klantkaart.contracts}?status=awaiting`,
+      label: 'Geblokkeerde kaarten',
+      value: summary.counts.blocked,
+      href: `${klantkaart.cards}?status=blocked`,
     },
   ];
 
@@ -159,14 +153,13 @@ export default function OverviewView() {
     <>
       <PageHead
         title="Partnerprogramma"
-        lead="Kaarten voor zakelijke klanten, gekoppeld aan het bestaande klantnummer."
+        lead="Elke klant heeft vanzelf een kaart. Hier ziet u welke checkpoints zijn bereikt en kent u de bonus toe."
       />
 
       <Stack direction="row" flexWrap="wrap" useFlexGap spacing={3} sx={{ mt: -1 }}>
         {[
           { label: 'Alle klanten', href: paths.dashboard.user.list },
           { label: 'Nieuwe klant', href: paths.dashboard.user.new },
-          { label: 'Kaart openen voor klant', href: `${klantkaart.cards}?nieuw=1` },
           { label: 'Verzendabonnementen', href: klantkaart.subscriptions },
         ].map((link) => (
           <Link
@@ -186,24 +179,10 @@ export default function OverviewView() {
         {MODE_LABEL[summary.mode] ?? summary.mode}. Sites: {summary.sites.join(', ')}
       </Typography>
 
-      {!summary.template && (
-        <Alert
-          severity="warning"
-          action={
-            <Button component={RouterLink} href={klantkaart.contracts} color="inherit" size="small">
-              Naar Overeenkomsten
-            </Button>
-          }
-        >
-          Er is nog geen tekst van de overeenkomst. Zonder tekst krijgt een aanvrager niets om
-          akkoord op te geven.
-        </Alert>
-      )}
-
       <Card
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(4, 1fr)' },
+          gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
           // The 1px gap over the divider colour draws the separators in every column count.
           gap: '1px',
           bgcolor: 'divider',
@@ -249,7 +228,7 @@ export default function OverviewView() {
               <QueueRow key={`${item.kind}-${item.customer.id}-${item.since}`} item={item} />
             ))
           ) : (
-            <EmptyState title="Niets te doen" text="Alle aanvragen zijn afgehandeld." />
+            <EmptyState title="Niets te doen" text="Er wacht geen bonus op toekenning." />
           )}
         </Card>
 

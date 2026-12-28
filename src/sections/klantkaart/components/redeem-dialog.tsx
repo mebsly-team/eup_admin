@@ -28,13 +28,13 @@ import PaidLabel from './paid-label';
 import { useLoad } from '../use-load';
 import FormDialog from './form-dialog';
 import { fetchCustomer, redeemDiscount } from '../api';
+import { euro, nlDate, orderLabel } from '../constants';
 import { CustomerRef, CustomerTurnover } from '../types';
 import { checkReason, ReasonField } from './reason-dialog';
-import { euro, nlDate, percent, orderLabel } from '../constants';
 
 // ----------------------------------------------------------------------
 
-const TITLE = 'Korting toekennen';
+const TITLE = 'Bonus toekennen';
 
 const amountSx = { whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' };
 
@@ -77,12 +77,13 @@ export default function RedeemDialog({
     return (
       <NoticeDialog onClose={onClose}>
         <Alert severity="info">
-          Deze ronde is al afgesloten of staat niet meer op de drempel. Vernieuw de pagina.
+          Dit checkpoint is al toegekend of niet meer bereikt. Vernieuw de pagina.
         </Alert>
       </NoticeDialog>
     );
   }
 
+  const checkpoint = turnover.rules.checkpoints_cents[cycle.number - 1];
   const events = turnover.events.filter((event) => event.cycle.id === cycle.id);
   const invoices = events.filter((event) => event.order);
   // Part of the balance that has no invoice in this cycle.
@@ -99,24 +100,20 @@ export default function RedeemDialog({
       (item) => item.year === cycle.year && item.cycle_number === cycle.number
     );
     enqueueSnackbar(
-      `Ronde gesloten, ${euro(
+      `Bonus toegekend, ${euro(
         award?.carry_cents ?? cycle.carry_cents
-      )} gaat mee naar de volgende ronde`
+      )} telt door naar het volgende checkpoint`
     );
     onDone();
   };
 
   const summary: { label: string; value: React.ReactNode; total?: boolean; bold?: boolean }[] = [
-    { label: `Saldo ronde ${cycle.number}`, value: euro(cycle.balance_cents) },
-    { label: 'Drempel, wordt afgesloten', value: euro(-cycle.threshold_cents) },
+    { label: `Omzet op weg naar checkpoint ${cycle.number}`, value: euro(cycle.balance_cents) },
+    { label: 'Nodig voor dit checkpoint', value: euro(-cycle.threshold_cents) },
     {
-      label: `Gaat mee naar ronde ${cycle.number + 1}`,
+      label: 'Telt door naar het volgende checkpoint',
       value: euro(cycle.carry_cents),
       total: true,
-    },
-    {
-      label: `Korting voor ronde ${cycle.number}`,
-      value: `${percent(cycle.rate)} over ${euro(cycle.threshold_cents, true)}`,
     },
     {
       label: 'Creditfactuur voor de klant',
@@ -135,15 +132,16 @@ export default function RedeemDialog({
   return (
     <FormDialog
       title={TITLE}
-      confirmLabel="Ronde sluiten en toekennen"
+      confirmLabel="Bonus toekennen"
       onClose={onClose}
       onSubmit={handleSubmit}
     >
       {(invalidField) => (
         <>
           <Typography variant="body2">
-            <strong>{customer.name}</strong> heeft de drempel bereikt in ronde {cycle.number}
-            {cycle.year === new Date().getFullYear() ? '' : ` van ${cycle.year}`}.
+            <strong>{customer.name}</strong> heeft checkpoint {cycle.number}
+            {checkpoint ? ` (${euro(checkpoint, true)} omzet)` : ''} bereikt
+            {cycle.year === new Date().getFullYear() ? '' : ` in ${cycle.year}`}.
           </Typography>
 
           <Box sx={{ p: 2, borderRadius: 1, bgcolor: 'background.neutral' }}>
@@ -169,11 +167,11 @@ export default function RedeemDialog({
 
           <Box>
             <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-              Facturen in deze ronde
+              Facturen sinds het vorige checkpoint
             </Typography>
             {carriedIn && (
               <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
-                Uit de vorige ronde meegenomen: {euro(carriedIn.amount_cents)}
+                Telde al door van vóór het vorige checkpoint: {euro(carriedIn.amount_cents)}
               </Typography>
             )}
             {invoices.length ? (
@@ -222,15 +220,14 @@ export default function RedeemDialog({
               </TableContainer>
             ) : (
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                Geen facturen in deze ronde.
+                Geen facturen sinds het vorige checkpoint.
               </Typography>
             )}
           </Box>
 
           <Alert severity="info">
-            Deze stap legt de toekenning vast en sluit de ronde. De creditfactuur maakt u zelf in de
-            boekhouding, binnen 30 dagen. Het sluiten van de ronde kan daarna niet worden
-            teruggedraaid.
+            Deze stap legt de bonus vast. De creditfactuur maakt u zelf in de boekhouding, binnen
+            30 dagen. Een toegekende bonus kan daarna niet worden teruggedraaid.
           </Alert>
 
           <FormControlLabel
@@ -243,7 +240,7 @@ export default function RedeemDialog({
                 onChange={(event) => setChecked(event.target.checked)}
               />
             }
-            label="Ik heb de betalingen gecontroleerd: alle facturen van deze ronde zijn op tijd betaald, of ik ken de korting bij uitzondering toch toe."
+            label="Ik heb de betalingen gecontroleerd: deze facturen zijn op tijd betaald, of ik ken de bonus bij uitzondering toch toe."
           />
 
           <ReasonField value={reason} onChange={setReason} invalid={invalidField === 'reason'} />

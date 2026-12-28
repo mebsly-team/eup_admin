@@ -82,18 +82,20 @@ export type Cycle = CycleRef & {
   threshold_cents: number;
   reached: boolean;
   carry_cents: number;
-  /** What awarding this cycle gives. */
-  rate: string;
+  /** The bonus that awarding this stretch gives; 0 after the last checkpoint. */
   discount_cents: number;
   started_at: string | null;
   closed_at: string | null;
 };
 
 export type TurnoverRules = {
-  threshold_cents: number;
+  /** Turnover of the calendar year at which a bonus is earned. */
+  checkpoints_cents: number[];
+  bonus_cents: number;
+  /** Where the year's bar ends. */
+  max_cents: number;
   base: string;
   base_label: string;
-  round_rates: { round: number; rate: string; discount_cents: number }[];
   /** A due date sooner than this many days after the invoice is stretched to it. */
   payment_days: number;
   counts_when: string;
@@ -142,6 +144,8 @@ export type CustomerTurnover = {
 };
 
 export type TurnoverRow = {
+  /** The whole year; `balance_cents` is the stretch to the next checkpoint. */
+  total_cents: number;
   customer: Customer;
   card: { number: string; status: CardStatus };
   cycle: Cycle | null;
@@ -287,14 +291,14 @@ export type SubscriptionOverview = Page<SubscriptionPeriod> & {
 // The customer screens
 
 export type CrmSegment = 'reseller' | 'end_user' | 'consumer' | '';
-export type CrmLevel = 'gold' | 'silver' | 'bronze' | 'standard';
 export type CrmActivity = 'active' | 'attention' | 'risk' | 'inactive' | 'lost' | 'none';
 
 export type CrmRow = CustomerRef & {
   relation_code: number | null;
   branch: string;
   segment: CrmSegment;
-  level: CrmLevel;
+  /** Checkpoints reached this year. */
+  checkpoints: number;
   activity: CrmActivity;
   days_since_order: number | null;
 };
@@ -302,8 +306,18 @@ export type CrmRow = CustomerRef & {
 export type CrmPage = Page<CrmRow> & {
   branches: string[];
   year: number;
-  /** From this turnover in the calendar year, in cents. */
-  level_limits: Record<Exclude<CrmLevel, 'standard'>, number>;
+  /** How many checkpoints a year has. */
+  checkpoints: number;
+};
+
+/** The year of one customer on the way to the maximum. */
+export type Program = {
+  year: number;
+  /** False without a running card: nothing counts and nothing is earned. */
+  counts: boolean;
+  total_cents: number;
+  max_cents: number;
+  checkpoints: { at_cents: number; bonus_cents: number; state: 'open' | 'reached' | 'awarded' }[];
 };
 
 export type CrmCustomer = Customer & {
@@ -387,9 +401,7 @@ export type CrmDetail = {
   customer: CrmCustomer;
   card_status: CardStatus | null;
   program_rules: TurnoverRules;
-  /** The bar: with `counts` it is the turnover of the card, else the year's turnover. */
-  program: { counts: boolean; total_cents: number };
-  level: CrmLevel;
+  program: Program;
   activity: CrmActivity;
   turnover: {
     year: number;
@@ -431,15 +443,7 @@ export type CrmPreview = {
   card: { number: string; status: CardStatus; active_since: string | null } | null;
   can_request: boolean;
   contracts: { id: number; title: string; version: number; status: ContractStatus }[];
-  turnover: {
-    year: number;
-    threshold_cents: number;
-    cycle_number: number;
-    balance_cents: number;
-    remaining_cents: number;
-    round_rate: string;
-    round_discount_cents: number;
-  } | null;
+  program: Program;
 };
 
 export type ApiError = { error: string; field: string | null };

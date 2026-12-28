@@ -9,12 +9,12 @@ import { RouterLink } from 'src/routes/components';
 import { MAP_USER_COLORS } from 'src/constants/colors';
 
 import { tone } from './theme';
+import { ACTIVITY } from './format';
 import { CrmDetail } from '../types';
-import { LEVEL, ACTIVITY } from './format';
 import TurnoverChart from './turnover-chart';
-import { OftenOrdered, ProgramSummary } from './program';
 import { GAP, Empty, Pairs, Panel, Columns } from './ui';
 import { nlDate, nlDateTime, CARD_STATUS } from '../constants';
+import { standing, OftenOrdered, ProgramSummary } from './program';
 import {
   Kpis,
   Open,
@@ -280,11 +280,14 @@ export function HistoryTab({ data }: Props) {
                   </Box>
                 ),
               ],
-              ['Niveau', LEVEL[data.level]],
+              [
+                `Checkpoints ${data.program.year}`,
+                `${standing(data.program).passed} van ${data.program.checkpoints.length}`,
+              ],
               ['Klantactiviteit', ACTIVITY[data.activity].label],
               [
-                'Partnerprogramma',
-                data.card_status ? `Kaart ${CARD_STATUS[data.card_status].label.toLowerCase()}` : 'Geen kaart',
+                'Klantkaart',
+                data.card_status ? CARD_STATUS[data.card_status].label : 'Geen kaart',
               ],
               [
                 'Klant sinds',

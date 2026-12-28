@@ -99,12 +99,5 @@ const EURO_WHOLE = new Intl.NumberFormat('nl-NL', {
 export const euro = (cents: number, short = false) =>
   (short && cents % 100 === 0 ? EURO_WHOLE : EURO).format(cents / 100);
 
-/** "7.5" -> "7,5%" */
-export const percent = (rate: string) => `${rate.replace('.', ',')}%`;
-
-/** "3%, € 750,00" */
-export const rateDiscount = (cycle: { rate: string; discount_cents: number }) =>
-  `${percent(cycle.rate)}, ${euro(cycle.discount_cents)}`;
-
 export const orderLabel = (order: { id: number; invoice_number: string }) =>
   order.invoice_number || `Bestelling ${order.id}`;

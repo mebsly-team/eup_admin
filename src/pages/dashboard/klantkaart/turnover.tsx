@@ -8,7 +8,7 @@ export default function KlantkaartTurnoverPage() {
   return (
     <>
       <Helmet>
-        <title> Dashboard: Klantkaart omzet en korting</title>
+        <title> Dashboard: Klantkaart omzet en bonus</title>
       </Helmet>
 
       <TurnoverView />

@@ -3,8 +3,8 @@ import Typography from '@mui/material/Typography';
 
 import Label, { LabelColor } from 'src/components/label';
 
+import { euro } from '../constants';
 import { TurnoverRules } from '../types';
-import { euro, percent } from '../constants';
 
 // ----------------------------------------------------------------------
 
@@ -20,49 +20,45 @@ const STATE: Record<Rule['state'], { label: string; color: LabelColor }> = {
   manual: { label: 'Handmatige controle', color: 'warning' },
 };
 
-// The last rate also applies to every later round.
-const perRound = (rates: TurnoverRules['round_rates']) => {
-  const text = rates
-    .map(
-      (item, index) =>
-        `ronde ${item.round}${index === rates.length - 1 ? ' en verder' : ''}: ${percent(
-          item.rate
-        )} (${euro(item.discount_cents, true)})`
-    )
-    .join(', ');
-  return text.charAt(0).toUpperCase() + text.slice(1);
-};
-
 const list = (rules: TurnoverRules): Rule[] => [
-  { title: 'Drempel per ronde', value: euro(rules.threshold_cents, true), state: 'fixed' },
+  {
+    title: 'Checkpoints',
+    value: rules.checkpoints_cents.map((cents) => euro(cents, true)).join(', '),
+    state: 'fixed',
+    text: `Omzet per kalenderjaar. De balk loopt tot ${euro(
+      rules.max_cents,
+      true
+    )}; na het laatste checkpoint komt er dat jaar geen bonus meer bij.`,
+  },
+  {
+    title: 'Bonus per checkpoint',
+    value: euro(rules.bonus_cents, true),
+    state: 'fixed',
+    text: `Hoogstens ${euro(
+      rules.bonus_cents * rules.checkpoints_cents.length,
+      true
+    )} per jaar, exclusief btw. De klant krijgt een creditfactuur.`,
+  },
+  { title: 'Wie doet mee', value: 'Elke klant, vanaf het aanmaken van het account', state: 'fixed' },
   { title: 'Telt mee', value: 'Zodra een bestelling is gefactureerd', state: 'fixed' },
   { title: 'Grondslag', value: rules.base_label, state: 'fixed' },
   {
-    title: 'Korting per ronde',
-    value: perRound(rules.round_rates),
-    state: 'fixed',
-    text: `Berekend over ${euro(
-      rules.threshold_cents,
-      true
-    )} exclusief btw. De klant krijgt een creditfactuur.`,
-  },
-  {
     title: 'Betaling uiterlijk op de vervaldatum',
-    value: 'Voorwaarde voor de korting',
+    value: 'Voorwaarde voor de bonus',
     state: 'manual',
     text: `Ligt de vervaldatum minder dan ${rules.payment_days} dagen na de factuurdatum, dan geldt ${rules.payment_days} dagen. Er is geen betaaldatum in het systeem: controleer bij het toekennen zelf wanneer de facturen zijn betaald. U mag bij uitzondering toch toekennen.`,
   },
   {
     title: 'Jaarovergang',
-    value: 'Op 1 januari begint een nieuwe eerste ronde op nul',
+    value: 'Op 1 januari begint de omzet opnieuw op nul',
     state: 'fixed',
-    text: 'Omzet onder de drempel vervalt op 31 december. Een drempel die uiterlijk 31 december is bereikt, houdt recht op korting.',
+    text: 'Omzet die op 31 december geen checkpoint heeft bereikt, vervalt. Een checkpoint dat uiterlijk 31 december is bereikt, houdt recht op de bonus.',
   },
   {
-    title: 'Correctie na een gesloten ronde',
-    value: 'Gaat van de lopende ronde af',
+    title: 'Retour of correctie',
+    value: 'Gaat van de omzet af',
     state: 'fixed',
-    text: 'Gemarkeerd als late correctie.',
+    text: 'Na een toegekende bonus gaat het bedrag af van de omzet op weg naar het volgende checkpoint.',
   },
 ];
 

@@ -183,7 +183,7 @@ export function useNavData() {
                           title: 'Klantkaarten',
                           path: paths.dashboard.klantkaart.cards,
                         },
-                        { title: 'Omzet en korting', path: paths.dashboard.klantkaart.turnover },
+                        { title: 'Omzet en bonus', path: paths.dashboard.klantkaart.turnover },
                         {
                           title: 'Verzendabonnementen',
                           path: paths.dashboard.klantkaart.subscriptions,

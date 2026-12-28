@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import Box from '@mui/material/Box';
@@ -13,7 +13,6 @@ import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 
 import { paths } from 'src/routes/paths';
-import { useRouter } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
 
 import Label from 'src/components/label';
@@ -28,7 +27,6 @@ import { CardRow, CardStatus } from '../types';
 import PageHead from '../components/page-head';
 import StatusTabs from '../components/status-tabs';
 import SearchField from '../components/search-field';
-import OpenCardDialog from '../components/open-card-dialog';
 import { DataState, EmptyState } from '../components/states';
 import { nlDate, PAGE_SIZE, CARD_STATUS, CONTRACT_STATE } from '../constants';
 import CardStatusDialog, { StatusChange } from '../components/card-status-dialog';
@@ -54,14 +52,9 @@ const HEAD = [
 ];
 
 export default function CardsView() {
-  const router = useRouter();
   const { reloadSummary } = useKlantkaart();
   const [params, setParams] = useSearchParams();
   const [change, setChange] = useState<StatusChange | null>(null);
-  const [opening, setOpening] = useState(false);
-  const opened = useRef(false);
-  // `?nieuw=1` opens the dialog from a link elsewhere.
-  const linked = params.get('nieuw') === '1';
 
   const status = params.get('status') || 'all';
   const search = params.get('search') || '';
@@ -92,12 +85,6 @@ export default function CardsView() {
     reloadSummary();
   };
 
-  const closeOpenDialog = () => {
-    setOpening(false);
-    // After a successful opening we are already leaving this page.
-    if (linked && !opened.current) update({ nieuw: '' });
-  };
-
   const action = (
     row: CardRow,
     next: CardStatus,
@@ -126,12 +113,7 @@ export default function CardsView() {
     <>
       <PageHead
         title="Klantkaarten"
-        lead="Aanvragen beoordelen en kaarten blokkeren. Elke wijziging vraagt een reden en staat in de historie. Intrekken doet u op de pagina van de klant."
-        action={
-          <Button variant="contained" onClick={() => setOpening(true)}>
-            Kaart openen voor klant
-          </Button>
-        }
+        lead="Elke klant krijgt vanzelf een kaart. Hier blokkeert u een kaart of heft u een blokkade op. Elke wijziging vraagt een reden en staat in de historie. Intrekken doet u op de pagina van de klant."
       />
 
       <Card>
@@ -266,18 +248,6 @@ export default function CardsView() {
 
       {change && <CardStatusDialog {...change} onClose={() => setChange(null)} onDone={refresh} />}
 
-      {(opening || linked) && (
-        <OpenCardDialog
-          onClose={closeOpenDialog}
-          onDone={(id) => {
-            opened.current = true;
-            const href = paths.dashboard.klantkaart.customerProgram(id);
-            // Replacing drops `?nieuw=1`, so going back does not reopen the dialog.
-            if (linked) router.replace(href);
-            else router.push(href);
-          }}
-        />
-      )}
     </>
   );
 }

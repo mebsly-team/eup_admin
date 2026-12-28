@@ -36,7 +36,7 @@ function ModuleNav({ summary }: { summary: Summary }) {
       count: summary.counts.pending,
     },
     {
-      label: 'Omzet en korting',
+      label: 'Omzet en bonus',
       href: klantkaart.turnover,
       active: path === klantkaart.turnover,
       count: summary.thresholds_reached,

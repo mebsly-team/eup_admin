@@ -1,4 +1,4 @@
-import { CrmLevel, CrmSegment, CrmActivity } from '../types';
+import { CrmSegment, CrmActivity } from '../types';
 
 // ----------------------------------------------------------------------
 
@@ -11,13 +11,6 @@ export const ACTIVITY: Record<CrmActivity, { label: string; tone: Tone }> = {
   inactive: { label: 'Inactief', tone: 'red' },
   lost: { label: 'Verloren', tone: 'red' },
   none: { label: 'Geen bestelling', tone: 'grey' },
-};
-
-export const LEVEL: Record<CrmLevel, string> = {
-  gold: 'Goud',
-  silver: 'Zilver',
-  bronze: 'Brons',
-  standard: 'Standaard',
 };
 
 export const SEGMENT: Record<Exclude<CrmSegment, ''>, string> = {

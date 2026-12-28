@@ -28,7 +28,10 @@ function CardOverview({ detail }: { detail: CustomerDetail }) {
 
   if (!card) {
     return (
-      <EmptyState title="Geen klantkaart" text="Deze klant heeft nog geen kaart aangevraagd." />
+      <EmptyState
+        title="Geen klantkaart"
+        text="Dit account is ouder dan de automatische kaarten. Open de kaart met de knop."
+      />
     );
   }
 
@@ -46,7 +49,6 @@ function CardOverview({ detail }: { detail: CustomerDetail }) {
         rows={[
           ['Kaartnummer', card.number],
           ['Status', CARD_STATUS[card.status].label],
-          ['Aangevraagd', nlDate(card.requested_at)],
           ['Actief sinds', nlDate(card.active_since) || 'Nog niet actief'],
         ]}
       />
@@ -74,7 +76,7 @@ function PartnerContent({
   const { customer, card, contracts, turnover } = detail;
   const allowed = card?.allowed ?? [];
 
-  // Oldest first: a reached round of an earlier year is awarded before this year's.
+  // Oldest first: a checkpoint reached in an earlier year is awarded before this year's.
   const reachedCycle =
     card?.status === 'active'
       ? turnover?.cycles
@@ -86,9 +88,9 @@ function PartnerContent({
 
   let action: ProgramAction | null = null;
   if (reachedCycle) {
-    action = { label: 'Korting toekennen', onClick: () => setRedeeming(reachedCycle.id) };
+    action = { label: 'Bonus toekennen', onClick: () => setRedeeming(reachedCycle.id) };
   } else if (canOpen) {
-    action = { label: 'Aanmelden', onClick: () => setOpening(true) };
+    action = { label: 'Kaart openen', onClick: () => setOpening(true) };
   } else if (card?.status === 'pending' && allowed.includes('active')) {
     action = { label: 'Kaart goedkeuren', onClick: () => setNext('active') };
   }
@@ -120,12 +122,12 @@ function PartnerContent({
 
       <Box id="partner-kaart" sx={anchorSx}>
         <Panel
-          title="Kaart en overeenkomst"
+          title="Kaart"
           action={
             <Stack direction="row" flexWrap="wrap" useFlexGap spacing={1}>
               {canOpen && (
                 <Button variant="contained" color="primary" onClick={() => setOpening(true)}>
-                  Aanmelden
+                  Kaart openen
                 </Button>
               )}
               {statusButton(
@@ -162,7 +164,7 @@ function PartnerContent({
               <CustomerTurnoverTab turnover={turnover} />
             ) : (
               <EmptyState
-                title="Nog geen meetellende omzet"
+                title="Geen kaart, dus geen meetellende omzet"
                 text="De omzet telt mee vanaf de dag dat de klantkaart actief is."
               />
             )}

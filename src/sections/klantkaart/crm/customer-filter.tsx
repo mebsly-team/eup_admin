@@ -10,7 +10,6 @@ import Typography from '@mui/material/Typography';
 import { paths } from 'src/routes/paths';
 
 import { tone } from './theme';
-import { CrmPage } from '../types';
 import { useLoad } from '../use-load';
 import { fetchCrmList } from '../api';
 import Pager from '../components/pager';
@@ -18,11 +17,16 @@ import { PAGE_SIZE } from '../constants';
 import { DataState } from '../components/states';
 import SearchField from '../components/search-field';
 import { Pill, Empty, Panel, RowLink, DataTable } from './ui';
-import { LEVEL, money, plural, daysAgo, SEGMENT, ACTIVITY } from './format';
+import { plural, daysAgo, SEGMENT, ACTIVITY } from './format';
 
 // ----------------------------------------------------------------------
 
-const KEYS = ['zoek', 'branche', 'niveau', 'activiteit'] as const;
+const KEYS = ['zoek', 'branche', 'bonus', 'activiteit'] as const;
+
+const BONUS: [string, string][] = [
+  ['reached', 'Checkpoint bereikt'],
+  ['none', 'Nog geen checkpoint'],
+];
 
 function Filter({
   label,
@@ -62,21 +66,15 @@ function Filter({
   );
 }
 
-function levelNote({ level_limits: limits, year }: CrmPage) {
-  return `Niveau op gefactureerde omzet excl. btw in ${year}, met de drempels van het partnerprogramma: Brons ${money(
-    limits.bronze
-  )}, Zilver ${money(limits.silver)}, Goud ${money(limits.gold)}.`;
-}
-
-/** Find customers by branch, level and activity. The filters live in the address. */
+/** Find customers by branch, bonus and activity. The filters live in the address. */
 export default function CustomerFilter() {
   const [params, setParams] = useSearchParams();
-  const [search, branch, level, activity] = KEYS.map((key) => params.get(key) || '');
+  const [search, branch, bonus, activity] = KEYS.map((key) => params.get(key) || '');
   const page = Math.max(1, Number(params.get('page')) || 1);
 
   const { data, error, loading, reload } = useLoad(
-    [search, branch, level, activity, page].join('|'),
-    () => fetchCrmList({ search, branch, level, activity, page, page_size: PAGE_SIZE })
+    [search, branch, bonus, activity, page].join('|'),
+    () => fetchCrmList({ search, branch, bonus, activity, page, page_size: PAGE_SIZE })
   );
 
   const update = (values: Record<string, string>) => {
@@ -100,8 +98,8 @@ export default function CustomerFilter() {
         <Button
           size="small"
           color="primary"
-          disabled={!search && !branch && !level && !activity}
-          onClick={() => update({ zoek: '', branche: '', niveau: '', activiteit: '' })}
+          disabled={!search && !branch && !bonus && !activity}
+          onClick={() => update({ zoek: '', branche: '', bonus: '', activiteit: '' })}
           sx={{ mr: -1 }}
         >
           Filters wissen
@@ -129,10 +127,10 @@ export default function CustomerFilter() {
           onChange={(value) => update({ branche: value })}
         />
         <Filter
-          label="Niveau"
-          value={level}
-          options={Object.entries(LEVEL)}
-          onChange={(value) => update({ niveau: value })}
+          label="Bonus"
+          value={bonus}
+          options={BONUS}
+          onChange={(value) => update({ bonus: value })}
         />
         <Filter
           label="Activiteit"
@@ -146,7 +144,8 @@ export default function CustomerFilter() {
         {(result) => (
           <>
             <Typography sx={{ mb: 1.5, fontSize: 13, color: 'text.secondary' }}>
-              {plural(result.count, 'klant', 'klanten')}. {levelNote(result)}
+              {plural(result.count, 'klant', 'klanten')}. Checkpoints: bereikt in {result.year}, van de{' '}
+              {result.checkpoints} per jaar.
             </Typography>
             {result.results.length ? (
               <DataTable
@@ -155,7 +154,7 @@ export default function CustomerFilter() {
                   { label: 'Klant' },
                   { label: 'Branche', hideOnPhone: true },
                   { label: 'Segment', hideOnPhone: true },
-                  { label: 'Niveau', hideOnPhone: true },
+                  { label: 'Checkpoints', hideOnPhone: true },
                   { label: 'Activiteit' },
                   { label: 'Laatste order', align: 'right' },
                 ]}
@@ -169,7 +168,7 @@ export default function CustomerFilter() {
                     </Box>,
                     row.branch || '–',
                     row.segment ? SEGMENT[row.segment] : '–',
-                    LEVEL[row.level],
+                    `${row.checkpoints} van ${result.checkpoints}`,
                     <Pill key="activity" color={ACTIVITY[row.activity].tone}>
                       {ACTIVITY[row.activity].label}
                     </Pill>,

@@ -1,4 +1,3 @@
-import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
@@ -7,7 +6,6 @@ import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import Typography from '@mui/material/Typography';
 import TableContainer from '@mui/material/TableContainer';
-import LinearProgress from '@mui/material/LinearProgress';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
@@ -19,8 +17,8 @@ import { TableHeadCustom } from 'src/components/table';
 import PaidLabel from './paid-label';
 import { EmptyState } from './states';
 import RedemptionsTable from './redemptions-table';
-import { Cycle, TurnoverEvent, CustomerTurnover } from '../types';
-import { euro, nlDate, percent, nlDateTime, orderLabel } from '../constants';
+import { TurnoverEvent, CustomerTurnover } from '../types';
+import { euro, nlDate, nlDateTime, orderLabel } from '../constants';
 
 // ----------------------------------------------------------------------
 
@@ -29,39 +27,9 @@ const HEAD = [
   { id: 'kind', label: 'Soort' },
   { id: 'source', label: 'Factuur of bestelling' },
   { id: 'paid', label: 'Betaald' },
-  { id: 'cycle', label: 'Ronde' },
+  { id: 'cycle', label: 'Naar checkpoint' },
   { id: 'amount', label: 'Bedrag', align: 'right' },
 ];
-
-function CycleSummary({ cycle }: { cycle: Cycle }) {
-  return (
-    <Box sx={{ maxWidth: 480 }}>
-      <Typography variant="h3" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-        {euro(cycle.balance_cents)}
-      </Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
-        omzet in ronde {cycle.number} van {cycle.year}
-      </Typography>
-      <LinearProgress
-        variant="determinate"
-        aria-label="Voortgang naar de drempel"
-        color={cycle.reached ? 'success' : 'primary'}
-        value={Math.max(0, Math.min(100, (cycle.balance_cents / cycle.threshold_cents) * 100))}
-      />
-      <Typography variant="body2" sx={{ mt: 1 }}>
-        {cycle.reached
-          ? `Drempel van ${euro(cycle.threshold_cents, true)} bereikt. Bij toekennen gaat ${euro(
-              cycle.carry_cents
-            )} mee naar ronde ${cycle.number + 1}.`
-          : `Nog ${euro(cycle.threshold_cents - cycle.balance_cents)} tot de drempel`}
-      </Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        Bij toekennen: {percent(cycle.rate)} korting, creditfactuur van {euro(cycle.discount_cents)}
-        .
-      </Typography>
-    </Box>
-  );
-}
 
 function EventRow({ event }: { event: TurnoverEvent }) {
   return (
@@ -99,24 +67,15 @@ function EventRow({ event }: { event: TurnoverEvent }) {
 // ----------------------------------------------------------------------
 
 export default function CustomerTurnoverTab({ turnover }: { turnover: CustomerTurnover }) {
-  const year = new Date().getFullYear();
-  const cycle = turnover.cycles.find((item) => item.status === 'open' && item.year === year);
-
   return (
     <>
-      <Stack spacing={2} sx={{ p: 3 }}>
-        {cycle ? (
-          <CycleSummary cycle={cycle} />
-        ) : (
-          <Typography variant="body2">Nog geen omzet in {year}.</Typography>
-        )}
-        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          {turnover.synced_at && `Bijgewerkt ${nlDateTime(turnover.synced_at)}. `}
-          {turnover.rules.base_label}
-        </Typography>
-      </Stack>
+      <Typography variant="caption" sx={{ display: 'block', mb: 2, color: 'text.secondary' }}>
+        {turnover.synced_at && `Bijgewerkt ${nlDateTime(turnover.synced_at)}. `}
+        {turnover.rules.base_label}. Na een toegekende bonus telt de rest door naar het volgende
+        checkpoint.
+      </Typography>
 
-      <Typography variant="h6" component="h2" sx={{ px: 3, pb: 2 }}>
+      <Typography variant="h6" component="h2" sx={{ pb: 2 }}>
         Omzetmutaties
       </Typography>
       {turnover.events.length ? (
@@ -136,8 +95,8 @@ export default function CustomerTurnoverTab({ turnover }: { turnover: CustomerTu
         <EmptyState title="Nog geen omzet" text="Gefactureerde bestellingen verschijnen hier." />
       )}
 
-      <Typography variant="h6" component="h2" sx={{ px: 3, pt: 3, pb: 2 }}>
-        Toegekende kortingen
+      <Typography variant="h6" component="h2" sx={{ pt: 3, pb: 2 }}>
+        Toegekende bonussen
       </Typography>
       <RedemptionsTable redemptions={turnover.redemptions} />
     </>
