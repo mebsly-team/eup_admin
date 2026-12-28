@@ -4,14 +4,21 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
+import MenuItem from '@mui/material/MenuItem';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+
+import { paths } from 'src/routes/paths';
+
+import { useSnackbar } from 'src/components/snackbar';
 
 import { useLoad } from '../use-load';
-import { fetchCustomer } from '../api';
 import Facts from '../components/facts';
 import { useKlantkaart } from '../context';
-import { GAP, Panel, Columns } from './ui';
-import { nlDate, CARD_STATUS } from '../constants';
+import FormDialog from '../components/form-dialog';
+import { correctBonus, fetchCustomer } from '../api';
 import RedeemDialog from '../components/redeem-dialog';
+import { euro, nlDate, CARD_STATUS } from '../constants';
 import ContractsTable from '../components/contracts-table';
 import OpenCardDialog from '../components/open-card-dialog';
 import TurnoverRulesList from '../components/turnover-rules';
@@ -20,6 +27,7 @@ import CardStatusDialog from '../components/card-status-dialog';
 import { CrmDetail, CardStatus, CustomerDetail } from '../types';
 import CustomerTurnoverTab from '../components/customer-turnover';
 import ProgramOverview, { ProgramPart, ProgramAction } from './program';
+import { GAP, Pill, Empty, Panel, Columns, RowLink, DataTable } from './ui';
 
 // ----------------------------------------------------------------------
 
@@ -53,6 +61,137 @@ function CardOverview({ detail }: { detail: CustomerDetail }) {
         ]}
       />
     </Stack>
+  );
+}
+
+// ----------------------------------------------------------------------
+
+function BonusPanel({ crm, onChanged }: { crm: CrmDetail; onChanged: VoidFunction }) {
+  const { enqueueSnackbar } = useSnackbar();
+  const [correcting, setCorrecting] = useState(false);
+  const [direction, setDirection] = useState<'add' | 'take'>('take');
+  const [amount, setAmount] = useState('');
+  const [reason, setReason] = useState('');
+  const { bonus } = crm;
+  // Dutch notation: a dot groups thousands, a comma starts the cents.
+  const value = Math.round(Number(amount.replace(/[€\s.]/g, '').replace(',', '.')) * 100);
+
+  return (
+    <Panel
+      title="Bonustegoed"
+      action={
+        <Button size="small" variant="outlined" color="inherit" onClick={() => setCorrecting(true)}>
+          Corrigeren
+        </Button>
+      }
+    >
+      <Typography sx={{ fontSize: 22, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+        {euro(bonus.balance_cents)}
+      </Typography>
+      <Typography sx={{ mb: 1.5, fontSize: 13, color: 'text.secondary' }}>
+        Inclusief btw. Een toegekende bonus komt hier vanzelf bij; de klant kiest per bestelling of
+        hij het tegoed gebruikt. U kunt dat ook doen op de pagina van een bestelling.
+        {!bonus.spending && ' Gebruiken staat op dit moment uit.'}
+      </Typography>
+      {bonus.entries.length ? (
+        <DataTable
+          label="Mutaties van het bonustegoed"
+          columns={[
+            { label: 'Datum' },
+            { label: 'Soort' },
+            { label: 'Toelichting', hideOnPhone: true },
+            { label: 'Bedrag', align: 'right' },
+          ]}
+          rows={bonus.entries.map((line) => ({
+            key: line.id,
+            cells: [
+              nlDate(line.date),
+              <Stack key="kind" direction="row" flexWrap="wrap" useFlexGap spacing={0.75} alignItems="center">
+                {line.order_id ? (
+                  <RowLink href={paths.dashboard.order.details(String(line.order_id))}>
+                    Bestelling #{line.order_id}
+                  </RowLink>
+                ) : (
+                  line.kind_label
+                )}
+                {line.status !== 'booked' && (
+                  <Pill color={line.status === 'reserved' ? 'yellow' : 'grey'}>
+                    {line.status_label}
+                  </Pill>
+                )}
+              </Stack>,
+              line.note || line.actor || '–',
+              <Box
+                key="amount"
+                component="span"
+                sx={line.status === 'released' ? { textDecoration: 'line-through', color: 'text.secondary' } : undefined}
+              >
+                {line.amount_cents > 0 ? '+ ' : '- '}
+                {euro(Math.abs(line.amount_cents))}
+              </Box>,
+            ],
+          }))}
+        />
+      ) : (
+        <Empty>Nog geen bonus toegekend.</Empty>
+      )}
+
+      {correcting && (
+        <FormDialog
+          title="Bonustegoed corrigeren"
+          confirmLabel="Opslaan"
+          confirmDisabled={!(value > 0) || !reason.trim()}
+          onClose={() => setCorrecting(false)}
+          onSubmit={async () => {
+            await correctBonus(crm.customer.id, {
+              amount_cents: direction === 'take' ? -value : value,
+              reason,
+            });
+            enqueueSnackbar('Bonustegoed bijgewerkt');
+            setAmount('');
+            setReason('');
+            onChanged();
+          }}
+        >
+          {(invalid) => (
+            <>
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                Bijvoorbeeld wanneer u een bonus buiten de webshop met een factuur heeft verrekend.
+                Tegoed nu: {euro(bonus.balance_cents)}.
+              </Typography>
+              <TextField
+                select
+                label="Wat wilt u doen?"
+                value={direction}
+                onChange={(event) => setDirection(event.target.value as 'add' | 'take')}
+              >
+                <MenuItem value="take">Tegoed verlagen</MenuItem>
+                <MenuItem value="add">Tegoed verhogen</MenuItem>
+              </TextField>
+              <TextField
+                name="amount_cents"
+                label="Bedrag in euro, inclusief btw"
+                placeholder="907,50"
+                value={amount}
+                error={invalid === 'amount_cents'}
+                onChange={(event) => setAmount(event.target.value)}
+                inputProps={{ inputMode: 'decimal' }}
+              />
+              <TextField
+                multiline
+                minRows={2}
+                name="reason"
+                label="Reden"
+                value={reason}
+                error={invalid === 'reason'}
+                onChange={(event) => setReason(event.target.value)}
+                helperText="Minstens 10 tekens. Staat in de historie."
+              />
+            </>
+          )}
+        </FormDialog>
+      )}
+    </Panel>
   );
 }
 
@@ -156,6 +295,8 @@ function PartnerContent({
           )}
         </Panel>
       </Box>
+
+      <BonusPanel crm={crm} onChanged={onChanged} />
 
       <Columns
         main={

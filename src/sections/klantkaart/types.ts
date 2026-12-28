@@ -310,6 +310,39 @@ export type CrmPage = Page<CrmRow> & {
   checkpoints: number;
 };
 
+export type BonusLine = {
+  id: number;
+  date: string;
+  kind: 'award' | 'spend' | 'correction';
+  kind_label: string;
+  status: 'booked' | 'reserved' | 'released';
+  status_label: string;
+  /** Positive adds to the balance, negative takes off. Including VAT. */
+  amount_cents: number;
+  order_id: number | null;
+  note: string;
+  actor: string;
+};
+
+/** What a customer earned at the checkpoints and can use on an order. */
+export type Bonus = {
+  /** False while nobody can use their balance. */
+  spending: boolean;
+  balance_cents: number;
+  entries: BonusLine[];
+};
+
+/** The bonus balance seen from one order. */
+export type OrderBonus = {
+  spending: boolean;
+  balance_cents: number;
+  used_cents: number;
+  total_cents: number;
+  payable_cents: number;
+  can_use: boolean;
+  can_release: boolean;
+};
+
 /** The year of one customer on the way to the maximum. */
 export type Program = {
   year: number;
@@ -402,6 +435,7 @@ export type CrmDetail = {
   card_status: CardStatus | null;
   program_rules: TurnoverRules;
   program: Program;
+  bonus: Bonus;
   activity: CrmActivity;
   turnover: {
     year: number;

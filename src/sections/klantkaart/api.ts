@@ -2,6 +2,7 @@ import axiosInstance from 'src/utils/axios';
 
 import {
   Page,
+  Bonus,
   Summary,
   CrmPage,
   Contract,
@@ -12,6 +13,7 @@ import {
   AuditEntry,
   CardStatus,
   CrmPreview,
+  OrderBonus,
   ContractPage,
   TemplateKind,
   CustomerMatch,
@@ -74,6 +76,22 @@ export const finishFollowUp = async (id: number): Promise<CrmDetail> =>
 
 export const fetchProfit = (id: number, password: string) =>
   post<CrmProfit>(`/crm/${id}/profit/`, { password });
+
+export const fetchBonus = (userId: string | number) => get<Bonus>(`/customers/${userId}/bonus/`);
+
+export const correctBonus = (userId: number, body: { amount_cents: number; reason: string }) =>
+  post<CrmDetail>(`/customers/${userId}/bonus/`, body);
+
+/** Returns null when the klantkaart is switched off (404). */
+export async function fetchOrderBonus(orderId: string | number): Promise<OrderBonus | null> {
+  const response = await axiosInstance.get(`${ROOT}/orders/${orderId}/bonus/`, {
+    validateStatus: (status) => status === 200 || status === 404,
+  });
+  return response.status === 404 ? null : response.data;
+}
+
+export const setOrderBonus = (orderId: string | number, use: boolean) =>
+  post<OrderBonus>(`/orders/${orderId}/bonus/`, { use });
 
 export const fetchPreview = (id: string | number) => get<CrmPreview>(`/crm/${id}/preview/`);
 

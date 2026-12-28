@@ -5,16 +5,18 @@ import { useState, useEffect, useCallback } from 'react';
 import Stack from '@mui/material/Stack';
 import Container from '@mui/material/Container';
 import Grid from '@mui/material/Unstable_Grid2';
-import { useSnackbar } from 'src/components/snackbar';
 
 import { useRouter } from 'src/routes/hooks';
 
 import axiosInstance from 'src/utils/axios';
 
 import { useTranslate } from 'src/locales';
-
-import { useSettingsContext } from 'src/components/settings';
 import { useAuthContext } from 'src/auth/hooks';
+
+import { useSnackbar } from 'src/components/snackbar';
+import { useSettingsContext } from 'src/components/settings';
+
+import OrderBonusCard from 'src/sections/klantkaart/components/order-bonus-card';
 
 import OrderDetailsInfo from '../order-details-info';
 import OrderDetailsItems from '../order-details-item';
@@ -106,7 +108,7 @@ export default function OrderDetailsView({ id }: Props) {
     try {
       const response = await axiosInstance.get(`/orders/${orderId}/?all=true`);
       if (response.status === 200) {
-        let { data } = response;
+        const { data } = response;
         
         if (!data.is_paid) {
           try {
@@ -136,13 +138,13 @@ export default function OrderDetailsView({ id }: Props) {
         const { data } = response;
         setCurrentOrder(data || {});
         return data;
-      } else {
+      } 
         // Throw an error with the response for catch block
         const error = new Error('Failed to update order');
         // @ts-ignore
         error.response = response;
         throw error;
-      }
+      
     } catch (error) {
       // Rethrow error so caller can handle it
       throw error;
@@ -342,6 +344,12 @@ export default function OrderDetailsView({ id }: Props) {
               invoiceAddress={currentOrder.invoice_address || {}}
               updateOrder={updateOrder}
               orderId={id}
+            />
+
+            <OrderBonusCard
+              orderId={id}
+              watch={['total', 'status', 'is_paid'].map((key) => (currentOrder as any)[key]).join('-')}
+              onChanged={() => getOrder(id)}
             />
 
             <OrderDetailsDurations currentOrder={currentOrder} />

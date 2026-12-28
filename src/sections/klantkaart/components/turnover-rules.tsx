@@ -37,7 +37,13 @@ const list = (rules: TurnoverRules): Rule[] => [
     text: `Hoogstens ${euro(
       rules.bonus_cents * rules.checkpoints_cents.length,
       true
-    )} per jaar, exclusief btw. De klant krijgt een creditfactuur.`,
+    )} per jaar, exclusief btw.`,
+  },
+  {
+    title: 'Bonustegoed',
+    value: 'Een toegekende bonus wordt tegoed op het account, inclusief btw',
+    state: 'fixed',
+    text: 'De klant kiest per bestelling of hij het tegoed gebruikt, bij elke betaalwijze. Het totaal van de bestelling en de factuur blijven gelijk; de creditfactuur maakt u zelf en verrekent u in de boekhouding.',
   },
   { title: 'Wie doet mee', value: 'Elke klant, vanaf het aanmaken van het account', state: 'fixed' },
   { title: 'Telt mee', value: 'Zodra een bestelling is gefactureerd', state: 'fixed' },

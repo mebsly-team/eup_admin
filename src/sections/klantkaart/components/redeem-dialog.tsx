@@ -116,7 +116,7 @@ export default function RedeemDialog({
       total: true,
     },
     {
-      label: 'Creditfactuur voor de klant',
+      label: 'Bonus voor de klant',
       value: (
         <>
           {euro(cycle.discount_cents)}
@@ -226,8 +226,10 @@ export default function RedeemDialog({
           </Box>
 
           <Alert severity="info">
-            Deze stap legt de bonus vast. De creditfactuur maakt u zelf in de boekhouding, binnen
-            30 dagen. Een toegekende bonus kan daarna niet worden teruggedraaid.
+            Deze stap legt de bonus vast en schrijft hem bij op het bonustegoed van de klant
+            (inclusief btw). De klant kan het tegoed daarna op een bestelling gebruiken. De
+            creditfactuur maakt u zelf in de boekhouding. Een toegekende bonus kan niet worden
+            teruggedraaid; het tegoed corrigeert u zo nodig bij de klant.
           </Alert>
 
           <FormControlLabel

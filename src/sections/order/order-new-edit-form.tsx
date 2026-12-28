@@ -16,6 +16,7 @@ import LoadingButton from '@mui/lab/LoadingButton';
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import Checkbox from '@mui/material/Checkbox';
 import TextField from '@mui/material/TextField';
 
 import { useRouter } from 'src/routes/hooks';
@@ -224,6 +225,27 @@ export default function OrderNewEditForm({ currentOrder }: Props) {
 
     const watchedItems = watch('items') || [];
     const customer = watch('customer');
+
+    // Bonus balance of the klantkaart: used on this order when ticked.
+    const [bonusBalance, setBonusBalance] = useState(0);
+    const [useBonus, setUseBonus] = useState(false);
+    useEffect(() => {
+        let active = true;
+        setBonusBalance(0);
+        setUseBonus(false);
+        if (customer?.id) {
+            axiosInstance
+                .get(`/klantkaart/admin/customers/${customer.id}/bonus/`)
+                .then(({ data }) => {
+                    if (active && data?.spending) setBonusBalance(Number(data.balance_cents) || 0);
+                })
+                // The klantkaart is off, or the customer has none: no option.
+                .catch(() => {});
+        }
+        return () => {
+            active = false;
+        };
+    }, [customer?.id]);
 
     useEffect(() => {
         if (customer?.id !== prevCustomerId) {
@@ -494,7 +516,8 @@ export default function OrderNewEditForm({ currentOrder }: Props) {
                 "discount": data.discount || 0,
                 "shipping_cost": data.shipping || 0,
                 "taxes": data.taxes || 0,
-                "history": []
+                "history": [],
+                "use_bonus": useBonus && bonusBalance > 0,
             };
 
             console.log("🚀 ~ Sending order data:", orderData);
@@ -646,6 +669,18 @@ export default function OrderNewEditForm({ currentOrder }: Props) {
                                     });
                                 }}
                             />
+
+                            {bonusBalance > 0 && (
+                                <FormControlLabel
+                                    control={
+                                        <Checkbox
+                                            checked={useBonus}
+                                            onChange={(event) => setUseBonus(event.target.checked)}
+                                        />
+                                    }
+                                    label={`Bonustegoed gebruiken (tegoed € ${(bonusBalance / 100).toLocaleString('nl-NL', { minimumFractionDigits: 2 })})`}
+                                />
+                            )}
 
                             <RHFSelect name="source_host" label={t('source_host')}>
                                 <MenuItem value="europowerbv.com">europowerbv.com</MenuItem>
