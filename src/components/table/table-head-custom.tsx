@@ -100,6 +100,7 @@ export default function TableHeadCustom({
               ...(headCell.hideOnMdl ? styles.hideOnMdl : {}),
               ...(headCell.hideOnLg ? styles.hideOnLg : {}),
               ...(headCell.hideOnXl ? styles.hideOnXl : {}),
+              ...headCell.sx,
             }}
           >
             {onSort ? (

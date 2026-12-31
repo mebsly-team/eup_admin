@@ -39,7 +39,7 @@ import { useTable, TableHeadCustom, TablePaginationCustom } from 'src/components
 import { IUserItem, IUserTableFilters, IUserTableFilterValue } from 'src/types/user';
 
 import UserTableToolbar from '../user-table-toolbar';
-import UserTableRow, { USER_TABLE_COLUMNS } from '../user-table-row';
+import UserTableRow, { USER_TABLE_COLUMNS, HIDE_CLASSIFICATION } from '../user-table-row';
 
 // ----------------------------------------------------------------------
 
@@ -131,7 +131,8 @@ export default function UserListView() {
     { id: 'email', label: 'Contact', padding: 1, hideOnMd: true },
     { id: 'type', label: 'KvK / BTW', width: 160, padding: 1, hideOnLg: true },
     { id: 'customer_color', label: 'Kleur', width: 150, padding: 1, hideOnMd: true },
-    { id: 'classification', label: 'Classificatie', width: 130, padding: 1, hideOnLg: true },
+    { id: 'classification', label: 'Classificatie', width: 130, padding: 1, sx: HIDE_CLASSIFICATION },
+    { id: 'customer_percentage', label: 'Korting', width: 90, padding: 1, hideOnLg: true },
     { id: 'registered_at', label: 'Geregistreerd', width: 130, padding: 1, hideOnLg: true },
     { id: 'last_login', label: 'Laatste login', width: 115, padding: 1, hideOnLg: true },
     { id: 'is_active', label: 'Actief', width: 80, padding: 1 },

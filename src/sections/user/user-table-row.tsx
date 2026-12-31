@@ -37,12 +37,15 @@ import { ColorDot } from './user-table-toolbar';
 
 // ----------------------------------------------------------------------
 
-export const USER_TABLE_COLUMNS = 11;
+export const USER_TABLE_COLUMNS = 12;
 
 // Columns leave in two steps as the window narrows; what they showed moves
 // under the customer name.
 export const HIDE_BELOW_LG = { display: { xs: 'none', lg: 'table-cell' } };
 export const HIDE_BELOW_MD = { display: { xs: 'none', md: 'table-cell' } };
+// All columns together need about 1310px; below that the classification moves
+// under the colour, so the active switch stays on screen.
+export const HIDE_CLASSIFICATION = { '@media (max-width: 1319.95px)': { display: 'none' } };
 
 const ACTIVE_EDITORS = [
   'info@europowerbv.com',
@@ -81,6 +84,7 @@ export default function UserTableRow({
     site_source,
     customer_color,
     classification,
+    customer_percentage,
     registered_at,
     registered_at_estimated,
     last_login,
@@ -114,6 +118,9 @@ export default function UserTableRow({
     ? 'Geschatte datum: de registratiedatum werd toen nog niet opgeslagen'
     : fDateTime(registered_at, 'dd-MM-yyyy HH:mm');
   const loginLabel = fDate(last_login, 'dd-MM-yyyy') || '—';
+  // The API sends "10.00"; an empty value means the customer pays the full price.
+  const discount = Number(customer_percentage) || 0;
+  const discountLabel = `${discount.toLocaleString('nl-NL')}%`;
   const colorLabel = MAP_USER_COLORS.find((c) => c.color === customer_color)?.labelNL;
 
   return (
@@ -162,7 +169,7 @@ export default function UserTableRow({
             {relation_code ? `${relation_code} · ` : ''}
             {email}
           </Typography>
-          {[`Sinds ${registeredLabel}`, `Login ${loginLabel}`].map((line) => (
+          {[`Korting ${discountLabel}`, `Sinds ${registeredLabel}`, `Login ${loginLabel}`].map((line) => (
             <Typography
               key={line}
               variant="caption"
@@ -201,10 +208,36 @@ export default function UserTableRow({
               —
             </Box>
           )}
+          {classification && (
+            <Typography
+              variant="caption"
+              sx={{
+                color: 'text.secondary',
+                display: 'block',
+                '@media (min-width: 1320px)': { display: 'none' },
+              }}
+            >
+              Klasse {classification}
+            </Typography>
+          )}
         </TableCell>
 
-        <TableCell sx={{ px: 1, ...HIDE_BELOW_LG, ...(!classification && { color: 'text.disabled' }) }}>
+        <TableCell
+          sx={{ px: 1, ...HIDE_CLASSIFICATION, ...(!classification && { color: 'text.disabled' }) }}
+        >
           {classification || '—'}
+        </TableCell>
+
+        <TableCell
+          sx={{
+            px: 1,
+            whiteSpace: 'nowrap',
+            fontVariantNumeric: 'tabular-nums',
+            ...HIDE_BELOW_LG,
+            ...(!discount && { color: 'text.disabled' }),
+          }}
+        >
+          {discountLabel}
         </TableCell>
 
         <TableCell
