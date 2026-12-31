@@ -82,17 +82,23 @@ export type Cycle = CycleRef & {
   threshold_cents: number;
   reached: boolean;
   carry_cents: number;
-  /** The bonus that awarding this stretch gives; 0 after the last checkpoint. */
+  /** The bonus that awarding this stretch gives. */
   discount_cents: number;
   started_at: string | null;
   closed_at: string | null;
 };
 
 export type TurnoverRules = {
-  /** Turnover of the calendar year at which a bonus is earned. */
+  /** A checkpoint lies at every step of turnover in the calendar year; there is no last one. */
+  step_cents?: number;
+  /** The first checkpoints with what each gives and what they add up to. */
+  table?: { number: number; at_cents: number; bonus_cents: number; total_bonus_cents: number }[];
+  /** What every checkpoint after the table gives. */
+  repeat_bonus_cents?: number;
+  /** The first checkpoints, as on the bar. */
   checkpoints_cents: number[];
   bonus_cents: number;
-  /** Where the year's bar ends. */
+  /** Where the bar of a new year ends. */
   max_cents: number;
   base: string;
   base_label: string;
@@ -306,7 +312,7 @@ export type CrmRow = CustomerRef & {
 export type CrmPage = Page<CrmRow> & {
   branches: string[];
   year: number;
-  /** How many checkpoints a year has. */
+  /** How many checkpoints the bar shows; a year has no last one. */
   checkpoints: number;
 };
 
@@ -349,8 +355,23 @@ export type Program = {
   /** False without a running card: nothing counts and nothing is earned. */
   counts: boolean;
   total_cents: number;
+  /** Where the bar starts and ends: it shows a stretch of checkpoints and moves along. */
+  min_cents?: number;
   max_cents: number;
-  checkpoints: { at_cents: number; bonus_cents: number; state: 'open' | 'reached' | 'awarded' }[];
+  /** A checkpoint lies at every step of turnover; there is no last one. */
+  step_cents?: number;
+  /** Checkpoints passed this year, and what they give together. */
+  passed?: number;
+  earned_cents?: number;
+  /** Passed and not awarded yet, of the whole year. */
+  waiting?: number;
+  waiting_cents?: number;
+  checkpoints: {
+    number?: number;
+    at_cents: number;
+    bonus_cents: number;
+    state: 'open' | 'reached' | 'awarded';
+  }[];
 };
 
 export type CrmCustomer = Customer & {

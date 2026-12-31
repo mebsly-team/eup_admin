@@ -83,7 +83,9 @@ export default function RedeemDialog({
     );
   }
 
-  const checkpoint = turnover.rules.checkpoints_cents[cycle.number - 1];
+  const checkpoint = turnover.rules.step_cents
+    ? cycle.number * turnover.rules.step_cents
+    : turnover.rules.checkpoints_cents[cycle.number - 1];
   const events = turnover.events.filter((event) => event.cycle.id === cycle.id);
   const invoices = events.filter((event) => event.order);
   // Part of the balance that has no invoice in this cycle.

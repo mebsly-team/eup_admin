@@ -282,7 +282,7 @@ export function HistoryTab({ data }: Props) {
               ],
               [
                 `Checkpoints ${data.program.year}`,
-                `${standing(data.program).passed} van ${data.program.checkpoints.length}`,
+                `${standing(data.program).passed} bereikt`,
               ],
               ['Klantactiviteit', ACTIVITY[data.activity].label],
               [

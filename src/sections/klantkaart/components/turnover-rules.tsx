@@ -23,21 +23,25 @@ const STATE: Record<Rule['state'], { label: string; color: LabelColor }> = {
 const list = (rules: TurnoverRules): Rule[] => [
   {
     title: 'Checkpoints',
-    value: rules.checkpoints_cents.map((cents) => euro(cents, true)).join(', '),
+    value: rules.step_cents
+      ? `Elke ${euro(rules.step_cents, true)} omzet`
+      : rules.checkpoints_cents.map((cents) => euro(cents, true)).join(', '),
     state: 'fixed',
-    text: `Omzet per kalenderjaar. De balk loopt tot ${euro(
-      rules.max_cents,
-      true
-    )}; na het laatste checkpoint komt er dat jaar geen bonus meer bij.`,
+    text: 'Omzet per kalenderjaar. Er is geen maximum: na elk checkpoint volgt een nieuw.',
   },
   {
     title: 'Bonus per checkpoint',
-    value: euro(rules.bonus_cents, true),
+    value: (rules.table ?? [])
+      .map((row) => `${euro(row.at_cents, true)}: ${euro(row.bonus_cents, true)}`)
+      .join(' · '),
     state: 'fixed',
-    text: `Hoogstens ${euro(
-      rules.bonus_cents * rules.checkpoints_cents.length,
+    text: `Daarna ${euro(
+      rules.repeat_bonus_cents ?? rules.bonus_cents,
       true
-    )} per jaar, exclusief btw.`,
+    )} bij elk volgend checkpoint. Samen ${euro(
+      (rules.table ?? []).at(-1)?.total_bonus_cents ?? 0,
+      true
+    )} bij ${euro((rules.table ?? []).at(-1)?.at_cents ?? 0, true)} omzet. Exclusief btw.`,
   },
   {
     title: 'Bonustegoed',
@@ -48,6 +52,12 @@ const list = (rules: TurnoverRules): Rule[] => [
   { title: 'Wie doet mee', value: 'Elke klant, vanaf het aanmaken van het account', state: 'fixed' },
   { title: 'Telt mee', value: 'Zodra een bestelling is gefactureerd', state: 'fixed' },
   { title: 'Grondslag', value: rules.base_label, state: 'fixed' },
+  {
+    title: 'Bestelling met bonustegoed',
+    value: 'Telt niet mee voor de omzet',
+    state: 'fixed',
+    text: 'Een bestelling waarbij de klant bonustegoed gebruikt, levert geen nieuwe bonus op. Verzendkosten en retouren tellen ook niet mee.',
+  },
   {
     title: 'Betaling uiterlijk op de vervaldatum',
     value: 'Voorwaarde voor de bonus',

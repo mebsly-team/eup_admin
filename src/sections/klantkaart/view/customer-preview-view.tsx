@@ -60,7 +60,7 @@ function ProgressPanel({ data }: { data: CrmPreview }) {
         <CheckpointBar program={program} />
       </Box>
       <Typography sx={{ mt: 1, fontSize: 14, color: 'text.secondary' }}>
-        {passed} van {program.checkpoints.length} checkpoints bereikt.{' '}
+        {passed} {passed === 1 ? 'checkpoint' : 'checkpoints'} bereikt.{' '}
         {next
           ? `Nog ${euro(Math.max(0, next.at_cents - program.total_cents))} tot ${euro(
               next.bonus_cents,

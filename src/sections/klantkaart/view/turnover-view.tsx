@@ -93,7 +93,7 @@ function EarlierRow({ row, onAward }: { row: EarlierRound; onAward: VoidFunction
 }
 
 function CycleRow({ row, onAward }: { row: TurnoverRow; onAward: VoidFunction }) {
-  // After the last checkpoint the year earns nothing more.
+  // A stretch without a bonus: only on a setup that has none for it.
   const last = !!row.cycle && row.cycle.discount_cents === 0;
 
   return (
@@ -113,7 +113,7 @@ function CycleRow({ row, onAward }: { row: TurnoverRow; onAward: VoidFunction })
       </TableCell>
       <TableCell sx={{ ...amountSx, minWidth: 240 }}>
         {last ? (
-          <Box sx={muted}>Voorbij het laatste checkpoint</Box>
+          <Box sx={muted}>Geen bonus voor dit checkpoint</Box>
         ) : (
           <>
             {euro(row.balance_cents)}{' '}

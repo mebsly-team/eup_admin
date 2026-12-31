@@ -144,8 +144,7 @@ export default function CustomerFilter() {
         {(result) => (
           <>
             <Typography sx={{ mb: 1.5, fontSize: 13, color: 'text.secondary' }}>
-              {plural(result.count, 'klant', 'klanten')}. Checkpoints: bereikt in {result.year}, van de{' '}
-              {result.checkpoints} per jaar.
+              {plural(result.count, 'klant', 'klanten')}. Checkpoints: bereikt in {result.year}.
             </Typography>
             {result.results.length ? (
               <DataTable
@@ -168,7 +167,7 @@ export default function CustomerFilter() {
                     </Box>,
                     row.branch || '–',
                     row.segment ? SEGMENT[row.segment] : '–',
-                    `${row.checkpoints} van ${result.checkpoints}`,
+                    `${row.checkpoints}`,
                     <Pill key="activity" color={ACTIVITY[row.activity].tone}>
                       {ACTIVITY[row.activity].label}
                     </Pill>,

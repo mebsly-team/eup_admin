@@ -21,18 +21,27 @@ import { Program, CrmDetail, CrmProduct, CustomerDetail } from '../types';
 /** Where the customer stands: the checkpoints passed and the one that comes next. */
 export function standing(program: Program) {
   const { checkpoints, total_cents: total, max_cents: max } = program;
+  const min = program.min_cents ?? 0;
   const passed = checkpoints.filter((mark) => mark.state !== 'open');
   return {
-    passed: passed.length,
+    // The bar shows only a stretch of the checkpoints: the count of the whole
+    // year comes with the answer.
+    passed: program.passed ?? passed.length,
     awarded: checkpoints.filter((mark) => mark.state === 'awarded').length,
     /** Bonus of every checkpoint passed, awarded or not yet. */
-    bonus: passed.reduce((sum, mark) => sum + mark.bonus_cents, 0),
+    bonus: program.earned_cents ?? passed.reduce((sum, mark) => sum + mark.bonus_cents, 0),
     /** The part of it that still has to be awarded. */
-    waiting: passed
-      .filter((mark) => mark.state === 'reached')
-      .reduce((sum, mark) => sum + mark.bonus_cents, 0),
+    waiting:
+      program.waiting_cents ??
+      passed
+        .filter((mark) => mark.state === 'reached')
+        .reduce((sum, mark) => sum + mark.bonus_cents, 0),
     next: checkpoints.find((mark) => mark.state === 'open') ?? null,
-    progress: max > 0 ? Math.max(0, Math.min(100, (total / max) * 100)) : 0,
+    progress: max > min ? Math.max(0, Math.min(100, ((total - min) / (max - min)) * 100)) : 0,
+    /** How far the stretch to the next checkpoint is done. */
+    toNext: program.step_cents
+      ? Math.max(0, Math.min(100, ((total % program.step_cents) / program.step_cents) * 100))
+      : null,
   };
 }
 
@@ -46,11 +55,13 @@ const STATE = {
   open: 'nog niet bereikt',
 } as const;
 
-/** The year on one bar, from nothing to the maximum, with every checkpoint on it. */
+/** The year on one bar: the checkpoints around where the customer stands. */
 export function CheckpointBar({ program, dark }: { program: Program; dark?: boolean }) {
   const { checkpoints, max_cents: max } = program;
+  const min = program.min_cents ?? 0;
   const { progress, next } = standing(program);
-  const at = (cents: number) => `${Math.min(100, (cents / max) * 100)}%`;
+  const at = (cents: number) =>
+    `${max > min ? Math.max(0, Math.min(100, ((cents - min) / (max - min)) * 100)) : 0}%`;
 
   return (
     <Box sx={{ pb: 3.25 }}>
@@ -156,6 +167,10 @@ export function CheckpointBar({ program, dark }: { program: Program; dark?: bool
   );
 }
 
+/** "3 checkpoints": how many were passed this year; there is no last one to count towards. */
+export const checkpointCount = (passed: number) =>
+  `${passed} ${passed === 1 ? 'checkpoint' : 'checkpoints'} bereikt`;
+
 const nextText = (program: Program) => {
   const { next } = standing(program);
   if (next) {
@@ -210,7 +225,7 @@ export function ProgramSummary({ crm, onOpen }: { crm: CrmDetail; onOpen: VoidFu
       >
         <span>
           <Box component="strong" sx={{ color: 'text.primary' }}>
-            {passed} van {program.checkpoints.length} checkpoints
+            {checkpointCount(passed)}
           </Box>{' '}
           · {nextText(program).replace(/^Nog/, 'nog').replace(/^Alle/, 'alle')}
         </span>
@@ -226,7 +241,7 @@ export function ProgramSummary({ crm, onOpen }: { crm: CrmDetail; onOpen: VoidFu
 
 function Progress({ crm, action, show }: Omit<Props, 'detail'>) {
   const { program } = crm;
-  const { passed, bonus, waiting, progress } = standing(program);
+  const { passed, bonus, waiting, progress, toNext } = standing(program);
 
   return (
     <Box
@@ -252,7 +267,7 @@ function Progress({ crm, action, show }: Omit<Props, 'detail'>) {
             bgcolor: '#2C5350',
           }}
         >
-          {passed} van {program.checkpoints.length} checkpoints
+          {checkpointCount(passed)}
         </Box>
         <Typography sx={{ fontSize: 13, color: '#C9D6D5' }}>
           1 jan – 31 dec {program.year}
@@ -283,9 +298,11 @@ function Progress({ crm, action, show }: Omit<Props, 'detail'>) {
         >
           {euro(program.total_cents)}
         </Typography>
-        <Typography component="span" sx={{ fontSize: 13, color: '#C9D6D5' }}>
-          van {euro(program.max_cents, true)}
-        </Typography>
+        {standing(program).next && (
+          <Typography component="span" sx={{ fontSize: 13, color: '#C9D6D5' }}>
+            volgend checkpoint {euro(standing(program).next?.at_cents ?? 0, true)}
+          </Typography>
+        )}
       </Stack>
 
       <Box sx={{ px: 1 }}>
@@ -301,7 +318,7 @@ function Progress({ crm, action, show }: Omit<Props, 'detail'>) {
         <Box component="span" sx={{ color: '#C9D6D5' }}>
           {nextText(program)}
         </Box>
-        <strong>{Math.floor(progress)}%</strong>
+        <strong>{Math.floor(toNext ?? progress)}%</strong>
       </Stack>
 
       <Stack
@@ -396,9 +413,10 @@ function Checkpoints({ program }: { program: Program }) {
         ))}
       </Box>
       <Typography sx={{ mt: 1.5, fontSize: 13, color: 'text.secondary' }}>
-        De omzet loopt per kalenderjaar tot {euro(program.max_cents, true)}; na het laatste
-        checkpoint komt er dat jaar geen bonus meer bij. Voorwaarde voor elke bonus: de facturen
-        zijn uiterlijk op de vervaldatum betaald. Alle bedragen excl. btw.
+        De omzet loopt per kalenderjaar en heeft geen maximum
+        {program.step_cents ? `: na elke ${euro(program.step_cents, true)} volgt een checkpoint` : ''}
+        . Voorwaarde voor elke bonus: de facturen zijn uiterlijk op de vervaldatum betaald. Een
+        bestelling waarbij bonustegoed is gebruikt, telt niet mee. Alle bedragen excl. btw.
       </Typography>
     </Panel>
   );
@@ -565,10 +583,9 @@ const CARD_PILL = {
 
 function ProgramPanel({ crm, detail, show }: Omit<Props, 'action'>) {
   const { card } = detail;
-  const { program } = crm;
   const pill = card ? CARD_PILL[card.status] : ({ text: 'Geen kaart', color: 'yellow' } as const);
-  const perMark = program.checkpoints[0]?.bonus_cents ?? 0;
-  const most = program.checkpoints.reduce((sum, mark) => sum + mark.bonus_cents, 0);
+  const rules = crm.program_rules;
+  const table = rules.table ?? [];
 
   return (
     <Panel
@@ -583,8 +600,15 @@ function ProgramPanel({ crm, detail, show }: Omit<Props, 'action'>) {
       <Lines
         rows={[
           ['Kaart actief sinds', nlDate(card?.active_since) || 'Niet actief'],
-          ['Bonus per checkpoint', euro(perMark, true)],
-          ['Hoogstens per jaar', euro(most, true)],
+          ...table
+            .filter((row, index) => index === 0 || row.bonus_cents !== table[index - 1].bonus_cents)
+            .map((row, index, shown): [string, string] => [
+              index === shown.length - 1 && shown.length > 1
+                ? `Vanaf ${euro(row.at_cents, true)}, elke ${euro(rules.step_cents ?? 0, true)}`
+                : `Bij ${euro(row.at_cents, true)}`,
+              `${euro(row.bonus_cents, true)} bonus`,
+            ]),
+          ['Maximum per jaar', 'Geen'],
           ['Jaarafsluiting', '31 december'],
         ]}
       />
