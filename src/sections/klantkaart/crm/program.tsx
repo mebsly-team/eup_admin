@@ -174,10 +174,9 @@ export const checkpointCount = (passed: number) =>
 const nextText = (program: Program) => {
   const { next } = standing(program);
   if (next) {
-    return `Nog ${euro(Math.max(0, next.at_cents - program.total_cents))} tot het checkpoint van ${euro(
-      next.at_cents,
-      true
-    )}`;
+    return `Nog ${euro(
+      Math.max(0, next.at_cents - program.total_cents)
+    )} tot het checkpoint van ${euro(next.at_cents, true)}`;
   }
   return 'Alle checkpoints van dit jaar bereikt';
 };
@@ -414,7 +413,9 @@ function Checkpoints({ program }: { program: Program }) {
       </Box>
       <Typography sx={{ mt: 1.5, fontSize: 13, color: 'text.secondary' }}>
         De omzet loopt per kalenderjaar en heeft geen maximum
-        {program.step_cents ? `: na elke ${euro(program.step_cents, true)} volgt een checkpoint` : ''}
+        {program.step_cents
+          ? `: na elke ${euro(program.step_cents, true)} volgt een checkpoint`
+          : ''}
         . Voorwaarde voor elke bonus: de facturen zijn uiterlijk op de vervaldatum betaald. Een
         bestelling waarbij bonustegoed is gebruikt, telt niet mee. Alle bedragen excl. btw.
       </Typography>
@@ -492,7 +493,9 @@ function ProductRow({ product, customerId }: { product: CrmProduct; customerId: 
       </Box>
       <Box sx={{ gridColumn: { xs: '2', sm: 'auto' }, gridRow: { xs: 2, sm: 'auto' } }}>
         <Typography sx={{ fontSize: 14 }}>{product.orders}× besteld</Typography>
-        <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{nlDate(product.last)}</Typography>
+        <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
+          {nlDate(product.last)}
+        </Typography>
       </Box>
       <Typography
         sx={{
@@ -594,8 +597,8 @@ function ProgramPanel({ crm, detail, show }: Omit<Props, 'action'>) {
       sx={(theme) => ({ bgcolor: tone(theme).panel, borderColor: tone(theme).panelLine })}
     >
       <Typography sx={{ mb: 1, fontSize: 14 }}>
-        Elke klant heeft vanzelf een klantkaart, zonder aanvraag. Bij elk checkpoint kent u de
-        bonus toe als creditfactuur.
+        Elke klant heeft vanzelf een klantkaart, zonder aanvraag. Bij elk checkpoint kent u de bonus
+        toe als creditfactuur.
       </Typography>
       <Lines
         rows={[
@@ -603,9 +606,13 @@ function ProgramPanel({ crm, detail, show }: Omit<Props, 'action'>) {
           ...table
             .filter((row, index) => index === 0 || row.bonus_cents !== table[index - 1].bonus_cents)
             .map((row, index, shown): [string, string] => [
-              index === shown.length - 1 && shown.length > 1
-                ? `Vanaf ${euro(row.at_cents, true)}, elke ${euro(rules.step_cents ?? 0, true)}`
-                : `Bij ${euro(row.at_cents, true)}`,
+              // The last amount goes on for every checkpoint after it.
+              // eslint-disable-next-line no-nested-ternary
+              index < shown.length - 1
+                ? `Bij ${euro(row.at_cents, true)}`
+                : shown.length > 1
+                  ? `Vanaf ${euro(row.at_cents, true)}, elke ${euro(rules.step_cents ?? 0, true)}`
+                  : `Bij elke ${euro(rules.step_cents ?? 0, true)} omzet`,
               `${euro(row.bonus_cents, true)} bonus`,
             ]),
           ['Maximum per jaar', 'Geen'],

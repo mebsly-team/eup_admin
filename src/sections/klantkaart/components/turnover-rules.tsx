@@ -31,17 +31,24 @@ const list = (rules: TurnoverRules): Rule[] => [
   },
   {
     title: 'Bonus per checkpoint',
-    value: (rules.table ?? [])
-      .map((row) => `${euro(row.at_cents, true)}: ${euro(row.bonus_cents, true)}`)
-      .join(' · '),
+    // One amount for every checkpoint, or the first ones with their own.
+    value: (rules.table ?? []).every((row) => row.bonus_cents === rules.repeat_bonus_cents)
+      ? euro(rules.repeat_bonus_cents ?? rules.bonus_cents, true)
+      : (rules.table ?? [])
+          .map((row) => `${euro(row.at_cents, true)}: ${euro(row.bonus_cents, true)}`)
+          .join(' · '),
     state: 'fixed',
-    text: `Daarna ${euro(
-      rules.repeat_bonus_cents ?? rules.bonus_cents,
+    text: `${
+      (rules.table ?? []).every((row) => row.bonus_cents === rules.repeat_bonus_cents)
+        ? 'Bij elk checkpoint, zonder einde.'
+        : `Daarna ${euro(
+            rules.repeat_bonus_cents ?? rules.bonus_cents,
+            true
+          )} bij elk volgend checkpoint.`
+    } Samen ${euro((rules.table ?? []).at(-1)?.total_bonus_cents ?? 0, true)} bij ${euro(
+      (rules.table ?? []).at(-1)?.at_cents ?? 0,
       true
-    )} bij elk volgend checkpoint. Samen ${euro(
-      (rules.table ?? []).at(-1)?.total_bonus_cents ?? 0,
-      true
-    )} bij ${euro((rules.table ?? []).at(-1)?.at_cents ?? 0, true)} omzet. Exclusief btw.`,
+    )} omzet. Exclusief btw.`,
   },
   {
     title: 'Bonustegoed',
@@ -49,7 +56,11 @@ const list = (rules: TurnoverRules): Rule[] => [
     state: 'fixed',
     text: 'De klant kiest per bestelling of hij het tegoed gebruikt, bij elke betaalwijze. Het totaal van de bestelling en de factuur blijven gelijk; de creditfactuur maakt u zelf en verrekent u in de boekhouding.',
   },
-  { title: 'Wie doet mee', value: 'Elke klant, vanaf het aanmaken van het account', state: 'fixed' },
+  {
+    title: 'Wie doet mee',
+    value: 'Elke klant, vanaf het aanmaken van het account',
+    state: 'fixed',
+  },
   { title: 'Telt mee', value: 'Zodra een bestelling is gefactureerd', state: 'fixed' },
   { title: 'Grondslag', value: rules.base_label, state: 'fixed' },
   {
