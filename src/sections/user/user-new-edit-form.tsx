@@ -160,7 +160,6 @@ export default function UserNewEditForm({ currentUser }: Props) {
     relation_code: Yup.string().required(t('required')),
     first_name: !isBusiness ? Yup.string().required(t('required')) : Yup.string(),
     last_name: !isBusiness ? Yup.string().required(t('required')) : Yup.string(),
-    // password: currentUser ? Yup.string() : Yup.string().required(t('required')),
     // email: Yup.string().required(t('required')).email(t('email_must_be_valid')),
     // phone_number: isBusiness ? Yup.string()
     //   .required(t('phone_required'))
@@ -264,7 +263,6 @@ export default function UserNewEditForm({ currentUser }: Props) {
       contact_person_nationality: currentUser?.contact_person_nationality || '',
       type: currentUser?.type || 'particular',
       birthdate: currentUser?.birthdate || null,
-      password: currentUser?.password || "New@#$Default@#$Pass@#$123",
       fax: currentUser?.fax || null,
       facebook: currentUser?.facebook || null,
       linkedin: currentUser?.linkedin || null,
