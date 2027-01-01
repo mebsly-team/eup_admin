@@ -69,12 +69,32 @@ const list = (rules: TurnoverRules): Rule[] => [
     state: 'fixed',
     text: 'Een bestelling waarbij de klant bonustegoed gebruikt, levert geen nieuwe bonus op. Verzendkosten en retouren tellen ook niet mee.',
   },
-  {
-    title: 'Betaling uiterlijk op de vervaldatum',
-    value: 'Voorwaarde voor de bonus',
-    state: 'manual',
-    text: `Ligt de vervaldatum minder dan ${rules.payment_days} dagen na de factuurdatum, dan geldt ${rules.payment_days} dagen. Er is geen betaaldatum in het systeem: controleer bij het toekennen zelf wanneer de facturen zijn betaald. U mag bij uitzondering toch toekennen.`,
-  },
+  rules.automatic
+    ? {
+        title: 'Bonus automatisch',
+        value: 'Zodra de bestellingen zijn betaald',
+        state: 'fixed',
+        text: 'Deze klant is particulier: de bonus wordt vanzelf bijgeschreven zodra alle bestellingen die meetellen voor het checkpoint op betaald staan. Een onbetaalde bestelling laat de bonus wachten. U mag hem bij uitzondering ook zelf toekennen.',
+      }
+    : {
+        title: 'Betaling uiterlijk op de vervaldatum',
+        value: 'Voorwaarde voor de bonus',
+        state: 'manual',
+        text: `Ligt de vervaldatum minder dan ${rules.payment_days} dagen na de factuurdatum, dan geldt ${rules.payment_days} dagen. Er is geen betaaldatum in het systeem: controleer bij het toekennen zelf wanneer de facturen zijn betaald. U mag bij uitzondering toch toekennen.`,
+      },
+  ...(rules.consumer
+    ? [
+        {
+          title: 'Particuliere klanten',
+          value: `Elke ${euro(rules.consumer.step_cents ?? 0, true)} omzet: ${euro(
+            rules.consumer.repeat_bonus_cents ?? rules.consumer.bonus_cents,
+            true
+          )} bonus`,
+          state: 'fixed' as const,
+          text: 'Eigen, kleinere stappen, exclusief btw en zonder maximum. De bonus wordt vanzelf bijgeschreven zodra de bestellingen van het checkpoint op betaald staan; u hoeft niets toe te kennen.',
+        },
+      ]
+    : []),
   {
     title: 'Jaarovergang',
     value: 'Op 1 januari begint de omzet opnieuw op nul',

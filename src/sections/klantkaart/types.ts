@@ -82,6 +82,8 @@ export type Cycle = CycleRef & {
   threshold_cents: number;
   reached: boolean;
   carry_cents: number;
+  /** The turnover of the year at which this stretch ends. */
+  checkpoint_cents?: number;
   /** The bonus that awarding this stretch gives. */
   discount_cents: number;
   started_at: string | null;
@@ -89,6 +91,10 @@ export type Cycle = CycleRef & {
 };
 
 export type TurnoverRules = {
+  /** True for consumers: the bonus is booked by itself once the orders are paid. */
+  automatic?: boolean;
+  /** Next to the business rules on the overall list: the consumers' own steps. */
+  consumer?: TurnoverRules;
   /** A checkpoint lies at every step of turnover in the calendar year; there is no last one. */
   step_cents?: number;
   /** The first checkpoints with what each gives and what they add up to. */
@@ -363,6 +369,8 @@ export type Program = {
   /** Checkpoints passed this year, and what they give together. */
   passed?: number;
   earned_cents?: number;
+  /** True for consumers: the bonus is booked by itself once the orders are paid. */
+  automatic?: boolean;
   /** Passed and not awarded yet, of the whole year. */
   waiting?: number;
   waiting_cents?: number;

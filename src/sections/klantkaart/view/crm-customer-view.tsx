@@ -55,8 +55,10 @@ function CustomerContent({ id }: { id: string }) {
   const { data, error, loading, reload } = useLoad(`crm-${id}`, () => fetchCrmCustomer(id));
 
   const requested = params.get('tab') ?? '';
-  // Consumers cannot have a loyalty card.
-  const tabs = TABS.filter(([key]) => key !== 'partner' || data?.customer.segment === 'b2b');
+  // Business customers and consumers both save for a bonus, each with their own steps.
+  const tabs = TABS.filter(
+    ([key]) => key !== 'partner' || ['b2b', 'b2c'].includes(data?.customer.segment ?? '')
+  );
   const wanted = MOVED[requested] ?? requested;
   const tab: TabKey = tabs.find(([key]) => key === wanted)?.[0] ?? 'overzicht';
 

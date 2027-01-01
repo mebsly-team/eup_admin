@@ -79,7 +79,7 @@ export function OverviewTab({ data, open, reload, goTo }: Props) {
   return (
     <Box sx={{ display: 'grid', gap: GAP, gridTemplateColumns: 'minmax(0, 1fr)' }}>
       <Kpis data={data} />
-      {data.customer.segment === 'b2b' && (
+      {data.customer.segment !== null && (
         <ProgramSummary crm={data} onOpen={() => goTo('partner')} />
       )}
       <Columns
@@ -264,7 +264,10 @@ export function HistoryTab({ data }: Props) {
               [
                 'Klantkleur',
                 customer.color && (
-                  <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
+                  <Box
+                    component="span"
+                    sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}
+                  >
                     <Box
                       aria-hidden
                       component="span"
@@ -280,15 +283,9 @@ export function HistoryTab({ data }: Props) {
                   </Box>
                 ),
               ],
-              [
-                `Checkpoints ${data.program.year}`,
-                `${standing(data.program).passed} bereikt`,
-              ],
+              [`Checkpoints ${data.program.year}`, `${standing(data.program).passed} bereikt`],
               ['Klantactiviteit', ACTIVITY[data.activity].label],
-              [
-                'Klantkaart',
-                data.card_status ? CARD_STATUS[data.card_status].label : 'Geen kaart',
-              ],
+              ['Klantkaart', data.card_status ? CARD_STATUS[data.card_status].label : 'Geen kaart'],
               [
                 'Klant sinds',
                 registered && `${customer.registered_at_estimated ? 'ca. ' : ''}${registered}`,

@@ -46,8 +46,11 @@ export function standing(program: Program) {
 }
 
 /** "€ 15k": the amounts under the bar have little room. */
-const short = (cents: number) =>
-  cents % 100000 === 0 ? `${cents / 100000}k` : euro(cents, true).replace('€', '').trim();
+const short = (cents: number, step = 0) =>
+  // Small steps (a consumer's 250, 500, 750, 1.000) are all written out the same way.
+  cents % 100000 === 0 && !(step > 0 && step < 100000)
+    ? `${cents / 100000}k`
+    : euro(cents, true).replace('€', '').trim();
 
 const STATE = {
   awarded: 'bonus toegekend',
@@ -157,7 +160,7 @@ export function CheckpointBar({ program, dark }: { program: Program; dark?: bool
                   color: dark ? '#C9D6D5' : 'text.secondary',
                 }}
               >
-                {short(mark.at_cents)}
+                {short(mark.at_cents, program.step_cents)}
               </Box>
             </Box>
           );
@@ -416,8 +419,11 @@ function Checkpoints({ program }: { program: Program }) {
         {program.step_cents
           ? `: na elke ${euro(program.step_cents, true)} volgt een checkpoint`
           : ''}
-        . Voorwaarde voor elke bonus: de facturen zijn uiterlijk op de vervaldatum betaald. Een
-        bestelling waarbij bonustegoed is gebruikt, telt niet mee. Alle bedragen excl. btw.
+        .{' '}
+        {program.automatic
+          ? 'De bonus wordt vanzelf bijgeschreven zodra de bestellingen zijn betaald.'
+          : 'Voorwaarde voor elke bonus: de facturen zijn uiterlijk op de vervaldatum betaald.'}{' '}
+        Een bestelling waarbij bonustegoed is gebruikt, telt niet mee. Alle bedragen excl. btw.
       </Typography>
     </Panel>
   );
@@ -597,8 +603,10 @@ function ProgramPanel({ crm, detail, show }: Omit<Props, 'action'>) {
       sx={(theme) => ({ bgcolor: tone(theme).panel, borderColor: tone(theme).panelLine })}
     >
       <Typography sx={{ mb: 1, fontSize: 14 }}>
-        Elke klant heeft vanzelf een klantkaart, zonder aanvraag. Bij elk checkpoint kent u de bonus
-        toe als creditfactuur.
+        Elke klant heeft vanzelf een klantkaart, zonder aanvraag.{' '}
+        {rules.automatic
+          ? 'Deze klant is particulier: de bonus komt vanzelf op het tegoed zodra de bestellingen zijn betaald.'
+          : 'Bij elk checkpoint kent u de bonus toe als creditfactuur.'}
       </Typography>
       <Lines
         rows={[
