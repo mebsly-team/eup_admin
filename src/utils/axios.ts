@@ -49,7 +49,6 @@ export const fetcher = async (args: string | [string, AxiosRequestConfig]) => {
 // ----------------------------------------------------------------------
 
 export const endpoints = {
-  kanban: '/api/kanban',
   calendar: '/api/calendar',
   auth: {
     me: '/api/auth/me',

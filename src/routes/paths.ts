@@ -93,7 +93,6 @@ export const paths = {
       audit: `${ROOTS.DASHBOARD}/klantkaart/historie`,
     },
     blank: `${ROOTS.DASHBOARD}/blank`,
-    kanban: `${ROOTS.DASHBOARD}/kanban`,
     calendar: `${ROOTS.DASHBOARD}/calendar`,
     permission: `${ROOTS.DASHBOARD}/permission`,
     general: {

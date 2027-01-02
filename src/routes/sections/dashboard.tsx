@@ -119,7 +119,6 @@ const KlantkaartAuditPage = lazy(() => import('src/pages/dashboard/klantkaart/au
 
 // APP
 const CalendarPage = lazy(() => import('src/pages/dashboard/calendar').catch(() => ({ default: () => <div>Loading page</div> })));
-const KanbanPage = lazy(() => import('src/pages/dashboard/kanban').catch(() => ({ default: () => <div>Loading page</div> })));
 // TEST RENDER PAGE BY ROLE
 const PermissionDeniedPage = lazy(() => import('src/pages/dashboard/permission').catch(() => ({ default: () => <div>Loading page</div> })));
 // BLANK PAGE
@@ -304,7 +303,6 @@ export const dashboardRoutes = [
         ],
       },
       { path: 'calendar', element: <CalendarPage /> },
-      { path: 'kanban', element: <KanbanPage /> },
       { path: 'permission', element: <PermissionDeniedPage /> },
       { path: 'blank', element: <BlankPage /> },
     ],

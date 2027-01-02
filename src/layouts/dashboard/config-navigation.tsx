@@ -30,7 +30,6 @@ const ICONS = {
   order: icon('ic_order'),
   label: icon('ic_label'),
   blank: icon('ic_blank'),
-  kanban: icon('ic_kanban'),
   folder: icon('ic_folder'),
   banking: icon('ic_banking'),
   booking: icon('ic_booking'),
@@ -283,13 +282,6 @@ export function useNavData() {
             title: t('calendar'),
             path: paths.dashboard.calendar,
             icon: ICONS.calendar,
-          },
-
-          // KANBAN
-          {
-            title: t('kanban'),
-            path: paths.dashboard.kanban,
-            icon: ICONS.kanban,
           },
         ],
       },
